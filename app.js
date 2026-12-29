@@ -4,7 +4,7 @@ let db,tab='Home',month,broken=false,editing=null,filter='All',q='',from='',to='
 const PIN='ledgerPin',getPin=()=>{try{return localStorage.getItem(PIN)}catch(e){return null}};
 const hash=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ledger:'+p)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 try{const s=localStorage.getItem(KEY);db=s?JSON.parse(s):structuredClone(blank)}catch(e){db=structuredClone(blank);broken=true}
-const save=()=>{if(broken)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Could not save. Free some storage and export a backup.')}};
+const save=()=>{if(broken)return alert('Not saved. Restore a backup in Settings first.');try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('Could not save. Free some storage and export a backup.')}};
 const day=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 month=day().slice(0,7);db={...structuredClone(blank),...db,set:{...blank.set,...db.set}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -28,7 +28,7 @@ const row=(a,sub,b,c='',d='',id='')=>`<div class="r"${d?` data-d="${esc(d)}" dat
 function limit(n,used,cap){cap=N(cap);if(!cap)return row(n,'Set it in Settings',money(used));
  const over=used>=cap,near=used>=.8*cap;return row(n,'Limit '+money(cap),money(used)+(over?' Stop':near?' Near limit':''),over||near?'bad':'ok')}
 const field=(id,label,type='text',v='',opts)=>`<label for="${id}">${label}</label>`+(opts?`<select id="${id}">${opts.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('')}</select>`:`<input id="${id}" type="${type}" ${type=='number'?'step="any" min="0" inputmode="decimal"':''} value="${esc(v)}">`);
-const newest=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date));
+const newest=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
 const months=()=>[...Array(6)].map((_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+i);return [day(d).slice(0,7),d.toLocaleString('en',{month:'short'})]});
 const chart=(title,f)=>{const v=months().map(([m,n])=>[n,f(x=>x.date.startsWith(m)),m]),top=Math.max(1,...v.map(x=>Math.abs(x[1])));return `<h2>${title}</h2><div class="chart">`+v.map(([n,x,m])=>`<button class="bar" data-a="bar" data-m="${m}">${x?Math.round(x).toLocaleString():''}<i style="height:${Math.abs(x)/top*80}px${x<0?';background:var(--bad)':''}"></i>${n}</button>`).join('')+'</div>'+(pick?detail():'')};
 const detail=()=>{const f=x=>x.date.startsWith(pick);return row(new Date(pick+'-15').toLocaleString('en',{month:'long',year:'numeric'}),'Deposits '+money(txs('Deposit',0,f))+', profit or loss '+money(sum(db.bets.filter(f),pl)),'Saved '+money(moved(f)))};
@@ -83,8 +83,11 @@ Settings(){const s=db.set;
  +'<button data-a="set">Save settings</button>'
  +box('stages','Savings stages',db.stages.map((g,i)=>row(money(g.amt),esc(g.date||'No date'),`<button class="s" data-a="unstage" data-k="${i}">Remove</button>`)).join('')+field('samt','Stage amount','number')+field('sdate','Reach it by','date')+'<button data-a="stage">Add stage</button>')
  +box('pin','PIN lock','<p><small>Stops casual snooping but does not encrypt your data. If you forget it, clear the site data and restore a backup.</small></p>'+field('newpin','New PIN (4 to 8 digits)','password')+'<button data-a="pin">Set PIN</button>'+(getPin()?'<button data-a="nopin">Remove PIN</button>':''))
- +box('back','Backup','<p><small>Your records live only on this phone. Export every week.</small></p><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json">')}};
-let entry='',fails=0,until=0,checking=false;
+ +box('back','Backup','<p><small>Your records live only on this phone. Export every week.</small></p><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json">')+'<p><small>Version 9</small></p>'}};
+function clean(d){const o=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x=='object');
+ d.bets=o(d.bets).map(x=>({...x,id:N(x.id),date:String(x.date||''),paid:x.paid??''}));d.tx=o(d.tx).map(x=>({...x,id:N(x.id),date:String(x.date||''),ref:String(x.ref??'')}));
+ d.stages=o(d.stages).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.rec=Object.fromEntries(Object.entries(d.rec||{}).filter(([k])=>/^\d{4}-\d{2}$/.test(k)).map(([k,v])=>[k,N(v)]));d.last=d.last||{};return d}
+let entry='',fails=0,until=Number((()=>{try{return localStorage.getItem('ledgerWait')}catch(e){return 0}})())||0,checking=false;
 async function key(k){if(!locked||checking)return;const msg=t=>$('msg').textContent=t;
  if(Date.now()<until)return msg(`Too many tries. Wait ${Math.ceil((until-Date.now())/1000)} seconds.`);
  if(k=='⌫')entry=entry.slice(0,-1);else if(k!='OK'&&entry.length<8)entry+=k;
@@ -92,7 +95,7 @@ async function key(k){if(!locked||checking)return;const msg=t=>$('msg').textCont
  if(entry.length<4){if(k=='OK')msg('Use at least 4 digits');return}
  checking=true;const good=await hash(entry)==getPin();checking=false;
  if(good){fails=0;locked=false;entry='';render();return}
- if(k=='OK'||entry.length==8){entry='';$('dots').innerHTML='';msg('Wrong PIN. Try again.');$('dots').classList.remove('shake');void $('dots').offsetWidth;$('dots').classList.add('shake');if(++fails>=5){fails=0;until=Date.now()+3e4;msg('Too many tries. Wait 30 seconds.')}}}
+ if(k=='OK'||entry.length==8){entry='';$('dots').innerHTML='';msg('Wrong PIN. Try again.');$('dots').classList.remove('shake');void $('dots').offsetWidth;$('dots').classList.add('shake');if(++fails>=5){fails=0;until=Date.now()+3e4;try{localStorage.setItem('ledgerWait',until)}catch(e){}msg('Too many tries. Wait 30 seconds.')}}}
 let shown='',nt,draft=[],back=null,busy=false,raf=0,wait=null;
 const still=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function countUp(t){cancelAnimationFrame(raf);if(still())return;const h=$('h'),b=h.querySelector('b'),ring=h.querySelector('.ring'),tg=Number(db.set.target)||0,t0=performance.now()+($('splash')&&document.body.classList.contains('splashing')?1100:0);
@@ -113,6 +116,7 @@ function render(){
  $('m').innerHTML=(broken?'<p class="bad">Saved data could not be read. Nothing will be overwritten. Restore a backup in Settings.</p>':'')+(form?forms[form]():views[tab]());
  $('plus').hidden=!!form;
  keep.forEach(([i,x])=>{if($(i))$(i).value=x});narrow();
+ if(typeof history!='undefined'){if(form&&form!='setup'){if(history.state!='f')history.pushState('f','')}else if(history.state=='f')history.back()}
  if(back){document.querySelector(`.r[data-id="${back}"]`)?.classList.add('back');back=null}
  if(tab=='Home'&&!form){if(changed)countUp(t);cheer(t)}else cancelAnimationFrame(raf);
  $('n').innerHTML=Object.keys(views).map(v=>`<button class="${v==tab?'on':''}" data-tab="${v}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="${ICON[v]}"/></svg><br>${v}</button>`).join('')}
@@ -133,11 +137,13 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button');
  if(a=='bet'){const b={id:Date.now(),date:v('date'),pf:v('pf'),type:v('type'),odds:N(v('odds')),stake:N(v('stake')),status:v('status'),paid:v('paid')};
   if(!b.date||b.date>day()||b.odds<1||b.stake<=0)return alert('Enter a date up to today, odds of 1 or more and a stake above 0.');
   if(db.set.stake>0&&b.stake>db.set.stake&&!confirm('This is above your maximum stake. Record it anyway?'))return;if(!editing&&onBreak())return alert('You are on a break. New bets are blocked.');
-  if(editing){b.id=editing;db.bets=db.bets.filter(x=>x.id!=editing);editing=null}db.bets.push(b);db.last={pf:b.pf,type:b.type,stake:b.stake}}
+  if(editing){b.id=editing;db.bets=db.bets.filter(x=>x.id!=editing);editing=null}const have=totals()[b.pf]+(editing?sum(db.bets.filter(x=>x.id==editing&&x.pf==b.pf),x=>x.stake-pay(x)):0);
+  if(!editing&&b.stake>have&&!confirm(`The stake is more than your ${b.pf} balance in this app. A deposit may be missing. Save anyway?`))return;db.bets.push(b);db.last={pf:b.pf,type:b.type,stake:b.stake}}
  else if(a=='tx'){const x={id:Date.now(),date:v('date'),type:v('type'),pf:v('pf'),amt:N(v('amt')),fee:N(v('fee')),ref:v('ref')};
   if(x.type=='Income to Absa')x.pf='Own income';
   if(!x.date||x.date>day()||x.amt<=0||x.fee<0)return alert('Enter a date up to today and an amount above 0.');
-  if(x.pf=='Own income'&&!x.type.includes('Absa')||x.pf=='Own income'&&x.type=='Transfer to Absa')return alert('Choose Betpawa or 22bet for this type.');if(editing){x.id=editing;db.tx=db.tx.filter(y=>y.id!=editing);editing=null}db.tx.push(x)}
+  if(x.pf=='Own income'&&!x.type.includes('Absa')||x.pf=='Own income'&&x.type=='Transfer to Absa')return alert('Choose Betpawa or 22bet for this type.');if(!editing&&x.type=='Withdrawal'&&x.amt+x.fee>totals()[x.pf]&&!confirm(`This is more than your ${x.pf} balance in this app. Save anyway?`))return;
+  if(editing){x.id=editing;db.tx=db.tx.filter(y=>y.id!=editing);editing=null}db.tx.push(x)}
  else if(['Won','Lost','Void'].includes(a))db.bets.find(b=>b.id==id).status=a;
  else if(a=='del'){if(busy)return;const line=el.closest('.r');if(line&&!still()){busy=true;line.classList.add('out');await new Promise(r=>setTimeout(r,220));busy=false}const k=db.bets.some(x=>x.id==id)?'bets':'tx';gone={k,item:db[k].find(x=>x.id==id)};db[k]=db[k].filter(x=>x.id!=id);if(editing==id)editing=null;
   $('u').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('u').hidden=true;gone=null},8000)}
@@ -159,7 +165,7 @@ document.addEventListener('input',e=>{if(['q','from','to'].includes(e.target.id)
 document.addEventListener('change',async e=>{if(e.target.id=='filter'){filter=e.target.value;render()}if(e.target.id=='mon'){month=e.target.value||day().slice(0,7);render()}
  if(e.target.id=='bg'){const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await createImageBitmap(f),r=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);localStorage.setItem('ledgerBg',c.toDataURL('image/jpeg',.75));note('Lock screen photo saved')}catch(x){alert('That photo could not be used.')}return}
  if(e.target.id=='file'){try{const file=e.target.files[0];e.target.value='';const d=JSON.parse(await file.text());if(!Array.isArray(d.bets)||!Array.isArray(d.tx)||!d.set)throw 0;
-  if(!confirm('Replace everything on this phone with this backup?'))return;d.set={...blank.set,...d.set};d.rec=d.rec||{};d.last=d.last||{};d.stages=(d.stages||[]).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.setup=true;d.cheered=N(d.cheered);d.breakUntil=Math.max(N(d.breakUntil),N(db.breakUntil));[...d.bets,...d.tx].forEach(x=>{x.id=N(x.id);x.date=String(x.date)});db=d;broken=false;editing=null;form=null;shown='';save();render();note('Backup restored')}catch(x){alert('That file is not a ledger backup.')}}});
+  if(!confirm('Replace everything on this phone with this backup?'))return;d.set={...blank.set,...d.set};d.rec=d.rec||{};d.last=d.last||{};d.stages=(d.stages||[]).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.setup=true;d.cheered=N(d.cheered);d.breakUntil=Math.max(N(d.breakUntil),N(db.breakUntil));[...d.bets,...d.tx].forEach(x=>{x.id=N(x.id);x.date=String(x.date)});db=clean(d);broken=false;editing=null;form=null;shown='';save();render();note('Backup restored')}catch(x){alert('That file is not a ledger backup.')}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(getPin()&&hid&&Date.now()-hid>6e4){if(!locked)draft=[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]);locked=true;render()}});
 let sx=0,sy=0;
 document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
@@ -169,5 +175,8 @@ if(!db.setup&&!broken&&!db.bets.length&&!db.tx.length)form='setup';
 document.addEventListener('keydown',e=>{if(!locked)return;if(/^\d$/.test(e.key))key(e.key);else if(e.key=='Backspace')key('⌫');else if(e.key=='Enter'){e.preventDefault();key('OK')}});
 const go=()=>{document.body.classList.remove('splashing');$('splash')?.classList.add('gone');setTimeout(()=>$('splash')?.remove?.(),400)};
 if($('splash')){if(still())go();else{$('splash').onclick=go;setTimeout(go,1400)}}
+window.addEventListener('popstate',()=>{if(form&&form!='setup'&&!locked){form=null;editing=null;shown='';render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!locked)render()});
+db=clean(db);
 locked=!!getPin();render();navigator.storage?.persist?.();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
