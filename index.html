@@ -1,16 +1,18 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0B1F33"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><title>Savings Ledger</title>
 <style>
-:root{--n:#0B1F33;--g:#C9A227;--bg:#F4F6F9;--c:#fff;--t:#14233A;--m:#667085;--ok:#0F7B5F;--bad:#B23A48}
-*{box-sizing:border-box;margin:0}body{font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:84px}
-header{background:var(--n);color:#fff;padding:20px 18px;border-bottom:3px solid var(--g)}header b{display:block;font-size:38px}
-.bar{height:10px;background:#ffffff22;margin:8px 0}.bar i{display:block;height:100%;background:var(--g)}
-main{padding:14px;max-width:640px;margin:auto}h2{font-size:17px;margin:20px 0 8px;border-bottom:2px solid var(--g);padding-bottom:4px}
-.r{display:flex;justify-content:space-between;gap:10px;background:var(--c);padding:12px;border-bottom:1px solid #e3e7ee}.r small{display:block;color:var(--m)}.r>:last-child{text-align:right}
-.ok{color:var(--ok)}.bad{color:var(--bad);font-weight:600}
-label{display:block;font-size:14px;color:var(--m);margin-top:10px}input,select,button{font:inherit;width:100%;padding:12px;border:1px solid #cbd2dd;border-radius:6px;background:var(--c);color:var(--t)}
-button{background:var(--n);color:#fff;border:0;margin-top:14px;font-weight:600}.s{width:auto;padding:6px 10px;margin:4px 0 0 6px;font-size:13px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--n);padding-bottom:env(safe-area-inset-bottom)}nav button{margin:0;border-radius:0;font-size:13px;padding:18px 2px}nav .on{color:var(--g);box-shadow:inset 0 3px var(--g)}
+:root{color-scheme:light dark;--n:#0B1F33;--g:#C9A227;--bg:#EEF1F6;--c:#fff;--t:#14233A;--m:#667085;--l:#e3e7ee;--ok:#0F7B5F;--bad:#B23A48}
+@media(prefers-color-scheme:dark){:root{--bg:#08131F;--c:#12243A;--t:#EEF2F8;--m:#9AAAC0;--l:#24384F;--ok:#4FD1A5;--bad:#FF8A96}}
+*{box-sizing:border-box;margin:0}body{font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:96px}
+header{background:linear-gradient(160deg,#0B1F33,#173A5E);color:#fff;padding:24px 18px;display:flex;gap:16px;align-items:center;border-radius:0 0 28px 28px}header b{display:block;font-size:30px}header small{color:#B9C6D8;display:block}
+.ring{width:96px;height:96px;flex:none;border-radius:50%;display:grid;place-items:center}.ring span{width:74px;height:74px;border-radius:50%;background:#0F2942;display:grid;place-items:center;font-weight:700;color:var(--g)}
+main{padding:6px 14px;max-width:640px;margin:auto}h2{font-size:18px;margin:22px 4px 10px}
+.r{display:flex;justify-content:space-between;gap:10px;background:var(--c);padding:14px;border-bottom:1px solid var(--l)}h2+.r{border-radius:16px 16px 0 0}.r:has(+h2),.r:last-child{border-radius:0 0 16px 16px;border:0}.r small{display:block;color:var(--m)}.r>:last-child{text-align:right}
+.ok{color:var(--ok)}.bad{color:var(--bad);font-weight:600}.note{background:var(--c);border-left:4px solid var(--g);padding:12px;margin-top:12px;border-radius:8px}
+.chart{display:flex;gap:8px;align-items:flex-end;height:140px;background:var(--c);padding:12px;border-radius:16px}.chart div{flex:1;text-align:center;font-size:11px;color:var(--m)}.chart i{display:block;background:var(--g);border-radius:6px 6px 0 0;margin-bottom:4px}
+label{display:block;font-size:14px;color:var(--m);margin-top:10px}input,select,button{font:inherit;width:100%;padding:13px;border:1px solid var(--l);border-radius:12px;background:var(--c);color:var(--t)}
+button{background:#1B4570;color:#fff;border:0;margin-top:14px;font-weight:600}.s{width:auto;padding:8px 11px;margin:6px 0 0 6px;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0B1F33;padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:4px}nav button{margin:0;background:none;font-size:13px;padding:12px 2px}nav .on{background:var(--g);color:#0B1F33}
 </style>
 <header id="h"></header><main id="m"></main><nav id="n"></nav>
 <script src="app.js"></script></html>
