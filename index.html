@@ -50,6 +50,24 @@ body{overflow-x:hidden}
 #splash.gone{opacity:0;transform:scale(1.08);pointer-events:none}@keyframes safety{to{visibility:hidden}}
 #splash rect{fill:#C9A227;transform-origin:50% 100%;transform-box:fill-box;animation:rise .55s cubic-bezier(.2,1.4,.4,1) backwards}#splash rect:nth-child(2){animation-delay:.14s}#splash rect:nth-child(3){animation-delay:.28s}
 #splash span{animation:up .5s .4s backwards}.splashing .in,.splashing .in *{animation-play-state:paused!important}
+body{background:radial-gradient(120% 60% at 100% 0,#C9A22722,transparent 60%),var(--bg);background-attachment:fixed;font-family:system-ui,Roboto,sans-serif;padding-bottom:120px}
+header{flex-wrap:wrap;padding:30px 20px 24px;background:radial-gradient(90% 90% at 90% 0,#C9A22755,transparent 60%),linear-gradient(155deg,#071526,#1B4570);box-shadow:0 12px 30px #0B1F3344;border-radius:0 0 34px 34px}
+header b{font-size:36px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}.ring{filter:drop-shadow(0 0 10px #C9A22766)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.chips div{background:#ffffff14;border:1px solid #ffffff22;border-radius:16px;padding:10px;min-width:0}.chips span{display:block;font-weight:700;overflow-wrap:anywhere}.chips .neg{color:#FF9AA4}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--m);margin:26px 6px 10px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.quick button{margin:0;background:var(--c);color:var(--t);border:1px solid var(--l);border-radius:20px;padding:16px;box-shadow:0 6px 18px #0B1F3314}.quick i{display:block;font-style:normal;font-size:24px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{background:var(--c);border-radius:20px;padding:16px;border:1px solid var(--l);box-shadow:0 6px 18px #0B1F3314;min-width:0}.tile:first-child{border-top:3px solid var(--g)}.tile:last-child:nth-child(odd){grid-column:span 2}.tile small{display:block;color:var(--m)}.tile strong{font-size:21px;overflow-wrap:anywhere}
+.r,.chart,.note,.box{box-shadow:0 6px 18px #0B1F3312}.chart{border-radius:20px;border:1px solid var(--l)}.bar i{background:linear-gradient(#E5C158,#B8901F);border-radius:8px 8px 2px 2px}.note{border-radius:14px}
+input,select{border-radius:14px;min-height:50px}input:focus,select:focus{outline:2px solid var(--g);outline-offset:1px}
+button{background:linear-gradient(135deg,#1B4570,#245A8F);border-radius:14px}.s{border-radius:20px}
+.av{float:left;width:38px;height:38px;border-radius:12px;margin-right:10px;display:grid;place-items:center;font:700 13px system-ui;color:#fff}.bp{background:#0F7B5F}.bp:after{content:"BP"}.p22{background:#2D7DD2}.p22:after{content:"22"}.in_{background:#2D7DD2}.in_:after{content:"↓"}.out_{background:#B23A48}.out_:after{content:"↑"}.save_{background:#B8901F}.save_:after{content:"★"}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:26px;padding:8px;box-shadow:0 10px 30px #0006}nav button{border-radius:20px;background:none}nav .on{background:linear-gradient(135deg,#E5C158,#C9A227)}
+#plus{bottom:112px;background:linear-gradient(135deg,#F0CF6B,#B8901F)}#u{bottom:112px!important}
+.in>*:not(.out):not(.back):not(.glow){animation:item .45s cubic-bezier(.2,.8,.2,1) backwards}.in>:nth-child(2){animation-delay:.05s}.in>:nth-child(3){animation-delay:.1s}.in>:nth-child(4){animation-delay:.15s}.in>:nth-child(n+5){animation-delay:.2s}@keyframes item{from{opacity:0;transform:translateY(18px)}}
+.lock.ok #dots i,.lock.leaving i{background:#4FD1A5}.lock.ok .logo{border-color:#4FD1A5;animation:bump .4s}@keyframes bump{50%{transform:scale(1.18)}}
+.lock.leaving{z-index:40;pointer-events:none;animation:leave .8s cubic-bezier(.65,0,.35,1) forwards}@keyframes leave{to{opacity:0;transform:scale(1.12);filter:blur(8px)}}
+.unlocking header{animation:drop .8s cubic-bezier(.2,.8,.2,1) .15s backwards}@keyframes drop{from{transform:translateY(-40px);opacity:0}}
+.unlocking .in>*{animation-duration:.7s!important;translate:0 0}.unlocking nav{animation:up .6s .35s backwards}
 </style>
 <body class="splashing"><div id="splash" aria-hidden="true"><svg width="110" height="100" viewBox="0 0 110 100"><rect x="4" y="60" width="26" height="40" rx="6"/><rect x="42" y="34" width="26" height="66" rx="6"/><rect x="80" y="4" width="26" height="96" rx="6"/></svg><span>Savings Ledger</span></div><header id="h"></header><main id="m"></main><div id="u" hidden style="position:fixed;bottom:84px;left:12px;right:12px"><button data-a="undo">Entry deleted. Tap to undo</button></div><div id="ok" role="status" hidden style="position:fixed;top:12px;left:24px;right:24px;background:#0F7B5F;color:#fff;padding:12px;border-radius:12px;text-align:center"></div><button id="plus" data-a="plus" aria-label="Quick add" hidden>+</button><nav id="n"></nav>
 <script src="app.js"></script></html>
