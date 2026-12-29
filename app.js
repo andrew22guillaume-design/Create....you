@@ -79,15 +79,24 @@ Settings(){const s=db.set;
  return '<h2>Settings</h2>'+box('goal','Savings goal',f('cur','Currency','text')+f('target','Savings target')+f('date','Target date','date')+f('count','Count income towards target?','text',['No','Yes']))
  +box('lim','Limits and savings rule',f('budget','Monthly deposit budget')+f('mloss','Monthly loss limit')+f('wloss','Weekly loss limit')+f('stake','Maximum stake')+f('pct','Savings rule (% of withdrawals)'))
  +box('open','Opening balances',f('openBP','Betpawa')+f('open22','22bet')+f('openW','Absa winnings')+f('openI','Absa income savings'))
- +box('look','Appearance',f('theme','Theme','text',['Auto','Light','Dark','Navy gold']))
+ +box('look','Appearance',f('theme','Theme','text',['Auto','Light','Dark','Navy gold'])+'<label for="bg">Lock screen photo</label><input id="bg" type="file" accept="image/*"><button data-a="nobg">Use the default background</button>')
  +'<button data-a="set">Save settings</button>'
  +box('stages','Savings stages',db.stages.map((g,i)=>row(money(g.amt),esc(g.date||'No date'),`<button class="s" data-a="unstage" data-k="${i}">Remove</button>`)).join('')+field('samt','Stage amount','number')+field('sdate','Reach it by','date')+'<button data-a="stage">Add stage</button>')
  +box('pin','PIN lock','<p><small>Stops casual snooping but does not encrypt your data. If you forget it, clear the site data and restore a backup.</small></p>'+field('newpin','New PIN (4 to 8 digits)','password')+'<button data-a="pin">Set PIN</button>'+(getPin()?'<button data-a="nopin">Remove PIN</button>':''))
  +box('back','Backup','<p><small>Your records live only on this phone. Export every week.</small></p><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json">')}};
+let entry='',fails=0,until=0,checking=false;
+async function key(k){if(!locked||checking)return;const msg=t=>$('msg').textContent=t;
+ if(Date.now()<until)return msg(`Too many tries. Wait ${Math.ceil((until-Date.now())/1000)} seconds.`);
+ if(k=='⌫')entry=entry.slice(0,-1);else if(k!='OK'&&entry.length<8)entry+=k;
+ $('dots').innerHTML='<i></i>'.repeat(entry.length);
+ if(entry.length<4){if(k=='OK')msg('Use at least 4 digits');return}
+ checking=true;const good=await hash(entry)==getPin();checking=false;
+ if(good){fails=0;locked=false;entry='';render();return}
+ if(k=='OK'||entry.length==8){entry='';$('dots').innerHTML='';msg('Wrong PIN. Try again.');$('dots').classList.remove('shake');void $('dots').offsetWidth;$('dots').classList.add('shake');if(++fails>=5){fails=0;until=Date.now()+3e4;msg('Too many tries. Wait 30 seconds.')}}}
 let shown='',nt,draft=[],back=null,busy=false,raf=0,wait=null;
 const still=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-function countUp(t){cancelAnimationFrame(raf);if(still())return;const h=$('h'),b=h.querySelector('b'),ring=h.querySelector('.ring'),tg=Number(db.set.target)||0,t0=performance.now();
- const step=now=>{const k=Math.min((now-t0)/700,1),e=1-Math.pow(1-k,3),v=t.saved*e,p=tg?Math.max(v,0)/tg*100:0;b.innerHTML=money(k<1?Math.round(v):t.saved);ring.style.background=`conic-gradient(#C9A227 ${Math.min(p,100)}%,#ffffff22 0)`;ring.firstElementChild.textContent=p.toFixed(1)+'%';if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+function countUp(t){cancelAnimationFrame(raf);if(still())return;const h=$('h'),b=h.querySelector('b'),ring=h.querySelector('.ring'),tg=Number(db.set.target)||0,t0=performance.now()+($('splash')&&document.body.classList.contains('splashing')?1100:0);
+ const step=now=>{const k=Math.max(0,Math.min((now-t0)/700,1)),e=1-Math.pow(1-k,3),v=t.saved*e,p=tg?Math.max(v,0)/tg*100:0;b.innerHTML=money(k<1?Math.round(v):t.saved);ring.style.background=`conic-gradient(#C9A227 ${Math.min(p,100)}%,#ffffff22 0)`;ring.firstElementChild.textContent=p.toFixed(1)+'%';if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
 function cheer(t){const marks=db.stages.length?db.stages.map(g=>g.amt):[10,25,50,75,100].map(p=>db.set.target*p/100);
  const hit=marks.filter(a=>a>0&&t.saved>=a&&a>db.cheered);if(!hit.length)return;db.cheered=Math.max(...hit);save();
  $('h').classList.add('glow');setTimeout(()=>$('h').classList.remove('glow'),2500);document.querySelectorAll('[data-goal]').forEach(e=>{if(hit.includes(Number(e.dataset.goal)))e.classList.add('glow')});note('Savings milestone reached')}
@@ -97,7 +106,9 @@ function note(m){const e=$('ok');e.textContent=m;e.hidden=false;clearTimeout(nt)
 function render(){
  document.documentElement.dataset.theme=db.set.theme;
  const keep=!locked&&draft.length?draft.splice(0):shown==(form||tab)?[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]):[];const changed=shown!=(form||tab);$('m').className=changed?(form?'sheet':'in'):'';shown=locked?'':form||tab;
- if(locked){$('u').hidden=true;$('plus').hidden=true;$('h').innerHTML='<b>Ledger locked</b>';$('n').innerHTML='';$('m').innerHTML=field('pin','Enter PIN','password')+'<button data-a="unlock">Unlock</button>';return}const t=totals(),p=db.set.target>0?Math.max(t.saved,0)/db.set.target*100:0;
+ document.body.classList.toggle('locked',locked);
+ if(locked){$('u').hidden=true;$('plus').hidden=true;$('h').innerHTML=$('n').innerHTML='';$('m').className='';let bg=null;try{bg=localStorage.getItem('ledgerBg')}catch(e){}
+  $('m').innerHTML=`<div class="lock"${bg?` style="background-image:linear-gradient(#0B1F33cc,#0B1F33ee),url('${esc(bg)}')"`:''}><div class="logo">🔒</div><h2>Savings Ledger</h2><p id="msg">Enter your PIN</p><div id="dots"></div><div class="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k=>`<button data-a="key" data-k="${k}" aria-label="${k=='⌫'?'Delete':k}">${k}</button>`).join('')}</div></div>`;entry='';return}const t=totals(),p=db.set.target>0?Math.max(t.saved,0)/db.set.target*100:0;
  $('h').innerHTML=`<div class="ring" style="background:conic-gradient(#C9A227 ${Math.min(p,100)}%,#ffffff22 0)"><span>${p.toFixed(1)}%</span></div><div><small>Saved towards your target</small><b>${money(t.saved)}</b><small>of ${money(db.set.target)}</small></div>`;
  $('m').innerHTML=(broken?'<p class="bad">Saved data could not be read. Nothing will be overwritten. Restore a backup in Settings.</p>':'')+(form?forms[form]():views[tab]());
  $('plus').hidden=!!form;
@@ -107,7 +118,7 @@ function render(){
  $('n').innerHTML=Object.keys(views).map(v=>`<button class="${v==tab?'on':''}" data-tab="${v}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="${ICON[v]}"/></svg><br>${v}</button>`).join('')}
 const ICON={Home:'M3 11l9-8 9 8v10H3z',History:'M4 6h16M4 12h16M4 18h16',Reports:'M5 21V10M12 21V3M19 21v-7',Settings:'M4 7h10m4 0h2M4 17h4m4 0h8M16 4v6M10 14v6'};
 document.addEventListener('click',async e=>{const el=e.target.closest('button');if(!el){e.target.closest('.r[data-id]')?.classList.toggle('open');return}const {tab:tb,a,id}=el.dataset,v=i=>$(i).value;
- if(a=='unlock'){if(await hash(v('pin'))==getPin()){locked=false;render()}else alert('Wrong PIN.');return}
+ if(a=='key'){await key(el.dataset.k);return}
  if(locked)return;
  if(a=='pin'){const p=v('newpin');if(!/^\d{4,8}$/.test(p))return alert('Use 4 to 8 digits.');if(prompt('Type the PIN again')!==p)return alert('The PINs do not match.');try{localStorage.setItem(PIN,await hash(p))}catch(e){return alert('Could not save the PIN.')}alert('PIN set.');render();return}
  if(a=='nopin'){if(await hash(prompt('Enter your current PIN')||'')!=getPin())return alert('Wrong PIN.');localStorage.removeItem(PIN);render();return}
@@ -116,6 +127,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button');
  if(a=='hist'){hist=el.dataset.k;q=from=to='';shown='';render();return}
  if(a=='bar'){pick=pick==el.dataset.m?'':el.dataset.m;render();return}
  if(a=='skip'){db.setup=true;form=null;save();render();return}
+ if(a=='nobg'){localStorage.removeItem('ledgerBg');note('Default background set');return}
  if(a=='cancel'){form=null;editing=null;shown='';render();return}
  if(tb){form=null;pick='';shown='';q=from=to='';editing=null;tab=tb;render();scrollTo(0,0);return}
  if(a=='bet'){const b={id:Date.now(),date:v('date'),pf:v('pf'),type:v('type'),odds:N(v('odds')),stake:N(v('stake')),status:v('status'),paid:v('paid')};
@@ -145,6 +157,7 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button');
  else return;save();if(['bet','tx','set','rec','undo'].includes(a))note({bet:'Bet saved',tx:'Transaction saved',set:'Settings saved',rec:'Statement saved',undo:'Restored'}[a]);if(a=='bet'||a=='tx'){form=null;shown=''}if(a=='set'||a=='setup')shown='';render()});
 document.addEventListener('input',e=>{if(['q','from','to'].includes(e.target.id)){q=$('q').value;from=$('from').value;to=$('to').value;narrow()}if($('prev')){const r=N($('odds').value)*N($('stake').value);$('prev').textContent=r?'Possible return: '+money(r):'Enter odds and stake to see the possible return.'}});
 document.addEventListener('change',async e=>{if(e.target.id=='filter'){filter=e.target.value;render()}if(e.target.id=='mon'){month=e.target.value||day().slice(0,7);render()}
+ if(e.target.id=='bg'){const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await createImageBitmap(f),r=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);localStorage.setItem('ledgerBg',c.toDataURL('image/jpeg',.75));note('Lock screen photo saved')}catch(x){alert('That photo could not be used.')}return}
  if(e.target.id=='file'){try{const file=e.target.files[0];e.target.value='';const d=JSON.parse(await file.text());if(!Array.isArray(d.bets)||!Array.isArray(d.tx)||!d.set)throw 0;
   if(!confirm('Replace everything on this phone with this backup?'))return;d.set={...blank.set,...d.set};d.rec=d.rec||{};d.last=d.last||{};d.stages=(d.stages||[]).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.setup=true;d.cheered=N(d.cheered);d.breakUntil=Math.max(N(d.breakUntil),N(db.breakUntil));[...d.bets,...d.tx].forEach(x=>{x.id=N(x.id);x.date=String(x.date)});db=d;broken=false;editing=null;form=null;shown='';save();render();note('Backup restored')}catch(x){alert('That file is not a ledger backup.')}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(getPin()&&hid&&Date.now()-hid>6e4){if(!locked)draft=[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]);locked=true;render()}});
@@ -153,6 +166,8 @@ document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[
 document.addEventListener('touchend',e=>{const r=e.target.closest('.r[data-id]');if(!r||locked)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
  if(Math.abs(dx)>90&&Math.abs(dy)<40)r.querySelector(`[data-a="${dx>0?'edit':'del'}"]`)?.click()});
 if(!db.setup&&!broken&&!db.bets.length&&!db.tx.length)form='setup';
-document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pin')document.querySelector('[data-a=unlock]').click()});
+document.addEventListener('keydown',e=>{if(!locked)return;if(/^\d$/.test(e.key))key(e.key);else if(e.key=='Backspace')key('⌫');else if(e.key=='Enter'){e.preventDefault();key('OK')}});
+const go=()=>{document.body.classList.remove('splashing');$('splash')?.classList.add('gone');setTimeout(()=>$('splash')?.remove?.(),400)};
+if($('splash')){if(still())go();else{$('splash').onclick=go;setTimeout(go,1400)}}
 locked=!!getPin();render();navigator.storage?.persist?.();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
