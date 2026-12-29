@@ -23,7 +23,7 @@ const absa=m=>{const f=x=>x.date.slice(0,7)<=m;return N(db.set.openW)+N(db.set.o
 const match=m=>{const d=db.rec[m]-absa(m);return Math.abs(d)<.01?'Matched':'Differs by '+money(d)};
 const prevM=m=>{const [y,n]=m.split('-').map(Number);return day(new Date(y,n-2,1,12)).slice(0,7)};
 const find=()=>'<input id="q" type="search" placeholder="Search" value="'+esc(q)+'">'+field('from','From','date',from)+field('to','To','date',to);
-function narrow(){document.querySelectorAll('[data-d]').forEach(e=>e.hidden=!(e.textContent.toLowerCase().includes(q.toLowerCase())&&(!from||e.dataset.d>=from)&&(!to||e.dataset.d<=to)))}
+function narrow(){document.querySelectorAll('[data-d]').forEach(e=>e.hidden=!(e.firstElementChild.textContent.toLowerCase().includes(q.toLowerCase())&&(!from||e.dataset.d>=from)&&(!to||e.dataset.d<=to)))}
 const row=(a,sub,b,c='',d='')=>`<div class="r"${d?` data-d="${esc(d)}"`:''}><div>${a}<small>${sub}</small></div><div class="${c}">${b}</div></div>`;
 function limit(n,used,cap){cap=N(cap);if(!cap)return row(n,'Set it in Settings',money(used));
  const over=used>=cap,near=used>=.8*cap;return row(n,'Limit '+money(cap),money(used)+(over?' Stop':near?' Near limit':''),over||near?'bad':'ok')}
@@ -61,19 +61,22 @@ Settings(){const s=db.set,t=totals(),L={cur:'Currency',target:'Savings target',d
  
  return '<h2>Settings</h2>'+Object.keys(L).map(k=>field(k,L[k],k=='cur'?'text':k=='date'?'date':'number',s[k],k=='count'?['No','Yes']:null)).join('')+'<button data-a="set">Save settings</button>'+'<h2>PIN lock</h2><p>Stops casual snooping. It does not encrypt your data. If you forget it, you must clear the site data and restore a backup.</p>'+field('newpin','New PIN (4 to 8 digits)','password')+'<button data-a="pin">Set PIN</button>'+(getPin()?'<button data-a="nopin">Remove PIN</button>':'')+
  '<h2>Backup</h2><p>Your records live only on this phone. Export a backup every week.</p><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json">'}};
+let shown='',nt;
+function note(m){const e=$('ok');e.textContent=m;e.hidden=false;clearTimeout(nt);nt=setTimeout(()=>e.hidden=true,2000)}
 function render(){
- if(locked){$('h').innerHTML='<b>Ledger locked</b>';$('n').innerHTML='';$('m').innerHTML=field('pin','Enter PIN','password')+'<button data-a="unlock">Unlock</button>';return}const t=totals(),p=db.set.target>0?Math.max(t.saved,0)/db.set.target*100:0;
+ const keep=shown==tab?[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]):[];shown=locked?'':tab;
+ if(locked){$('u').hidden=true;$('h').innerHTML='<b>Ledger locked</b>';$('n').innerHTML='';$('m').innerHTML=field('pin','Enter PIN','password')+'<button data-a="unlock">Unlock</button>';return}const t=totals(),p=db.set.target>0?Math.max(t.saved,0)/db.set.target*100:0;
  $('h').innerHTML=`<div class="ring" style="background:conic-gradient(#C9A227 ${Math.min(p,100)}%,#ffffff22 0)"><span>${p.toFixed(1)}%</span></div><div><small>Saved towards your target</small><b>${money(t.saved)}</b><small>of ${money(db.set.target)}</small></div>`;
  $('m').innerHTML=(broken?'<p class="bad">Saved data could not be read. Nothing will be overwritten. Restore a backup in Settings.</p>':'')+views[tab]();
- narrow();
+ keep.forEach(([i,x])=>{if($(i))$(i).value=x});narrow();
  $('n').innerHTML=Object.keys(views).map(v=>`<button class="${v==tab?'on':''}" data-tab="${v}">${v}</button>`).join('')}
 document.addEventListener('click',async e=>{const el=e.target.closest('button');if(!el)return;const {tab:tb,a,id}=el.dataset,v=i=>$(i).value;
  if(a=='unlock'){if(await hash(v('pin'))==getPin()){locked=false;render()}else alert('Wrong PIN.');return}
  if(locked)return;
  if(a=='pin'){const p=v('newpin');if(!/^\d{4,8}$/.test(p))return alert('Use 4 to 8 digits.');if(prompt('Type the PIN again')!==p)return alert('The PINs do not match.');try{localStorage.setItem(PIN,await hash(p))}catch(e){return alert('Could not save the PIN.')}alert('PIN set.');render();return}
  if(a=='nopin'){if(await hash(prompt('Enter your current PIN')||'')!=getPin())return alert('Wrong PIN.');localStorage.removeItem(PIN);render();return}
- if(a=='cancel'){editing=null;render();return}
- if(tb){q=from=to='';editing=null;tab=tb;render();scrollTo(0,0);return}
+ if(a=='cancel'){editing=null;shown='';render();return}
+ if(tb){shown='';q=from=to='';editing=null;tab=tb;render();scrollTo(0,0);return}
  if(a=='bet'){const b={id:Date.now(),date:v('date'),pf:v('pf'),type:v('type'),odds:N(v('odds')),stake:N(v('stake')),status:v('status'),paid:v('paid')};
   if(!b.date||b.date>day()||b.odds<1||b.stake<=0)return alert('Enter a date up to today, odds of 1 or more and a stake above 0.');
   if(db.set.stake>0&&b.stake>db.set.stake&&!confirm('This is above your maximum stake. Record it anyway?'))return;if(!editing&&db.breakUntil>Date.now()&&!confirm('You are on a break. Only record this if the bet is already placed.'))return;
@@ -87,19 +90,19 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button');
   $('u').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('u').hidden=true;gone=null},8000)}
  else if(a=='undo'){if(!gone)return;db[gone.k].push(gone.item);gone=null;$('u').hidden=true}
  else if(a=='rec'){if(v('stmt')==='')delete db.rec[month];else db.rec[month]=N(v('stmt'))}
- else if(a=='edit'){const x=[...db.bets,...db.tx].find(y=>y.id==id);editing=x.id;render();for(const k in x)if($(k))$(k).value=x[k];scrollTo(0,0);return}
+ else if(a=='edit'){const x=[...db.bets,...db.tx].find(y=>y.id==id);editing=x.id;shown='';render();for(const k in x)if($(k))$(k).value=x[k];scrollTo(0,0);return}
  else if(a=='b1'||a=='b7'){if(!confirm('Start this break?'))return;db.breakUntil=Math.max(db.breakUntil||0,Date.now()+(a=='b1'?1:7)*864e5)}
- else if(a=='move'){tab='Money';render();$('type').value='Transfer to Absa';$('amt').value=Math.round(totals().wait*100)/100;return}
+ else if(a=='move'){editing=null;shown='';tab='Money';render();$('type').value='Transfer to Absa';$('amt').value=Math.round(totals().wait*100)/100;return}
  else if(a=='csv'){const q=v=>{let c=String(v??'');if(/^[=+@]/.test(c))c="'"+c;return '"'+c.replace(/"/g,'""')+'"'};
   const rows=[['Kind','Date','Platform','Type','Odds','Stake or amount','Status','Payout or fee','Reference'],...db.bets.map(b=>['Bet',b.date,b.pf,b.type,b.odds,b.stake,b.status,pay(b),'']),...db.tx.map(x=>['Money',x.date,x.pf,x.type,'',x.amt,'',x.fee,x.ref])];
   const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));l.download=`ledger-${day()}.csv`;l.click();return}
  else if(a=='set'){for(const k in blank.set)db.set[k]=['cur','date','count'].includes(k)?v(k):k=='bank'?'':k=='pct'?Math.min(Math.max(N(v(k)),0),100):Math.max(N(v(k)),0)}
  else if(a=='export'){db.backup=day();save();const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));l.download=`ledger-backup-${day()}.json`;l.click();render();return}
- else return;save();render()});
+ else return;save();if(['bet','tx','set','rec','undo'].includes(a))note({bet:'Bet saved',tx:'Transaction saved',set:'Settings saved',rec:'Statement saved',undo:'Restored'}[a]);if(a=='bet'||a=='tx'||a=='set')shown='';render()});
 document.addEventListener('input',e=>{if(['q','from','to'].includes(e.target.id)){q=$('q').value;from=$('from').value;to=$('to').value;narrow()}if($('prev')){const r=N($('odds').value)*N($('stake').value);$('prev').textContent=r?'Possible return: '+money(r):'Enter odds and stake to see the possible return.'}});
 document.addEventListener('change',async e=>{if(e.target.id=='filter'){filter=e.target.value;render()}if(e.target.id=='mon'){month=e.target.value||day().slice(0,7);render()}
- if(e.target.id=='file'){try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.bets)||!Array.isArray(d.tx)||!d.set)throw 0;
-  if(!confirm('Replace everything on this phone with this backup?'))return;d.set={...blank.set,...d.set};d.rec=d.rec||{};d.last=d.last||{};[...d.bets,...d.tx].forEach(x=>{x.id=N(x.id);x.date=String(x.date)});db=d;broken=false;save();render()}catch(x){alert('That file is not a ledger backup.')}}});
+ if(e.target.id=='file'){try{const file=e.target.files[0];e.target.value='';const d=JSON.parse(await file.text());if(!Array.isArray(d.bets)||!Array.isArray(d.tx)||!d.set)throw 0;
+  if(!confirm('Replace everything on this phone with this backup?'))return;d.set={...blank.set,...d.set};d.rec=d.rec||{};d.last=d.last||{};[...d.bets,...d.tx].forEach(x=>{x.id=N(x.id);x.date=String(x.date)});db=d;broken=false;editing=null;shown='';save();render();note('Backup restored')}catch(x){alert('That file is not a ledger backup.')}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(getPin()&&hid&&Date.now()-hid>6e4){locked=true;render()}});
 locked=!!getPin();render();navigator.storage?.persist?.();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
