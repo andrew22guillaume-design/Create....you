@@ -22,15 +22,15 @@ function totals(){const s=db.set,o={};
 const absa=m=>{const f=x=>x.date.slice(0,7)<=m;return N(db.set.openW)+N(db.set.openI)+txs('Transfer to Absa',0,f)+txs('Income to Absa',0,f)-sum(db.tx.filter(x=>x.type=='Withdrawal from Absa'&&f(x)),x=>N(x.amt)+N(x.fee))};
 const match=m=>{const d=db.rec[m]-absa(m);return Math.abs(d)<.01?'Matched':'Differs by '+money(d)};
 const prevM=m=>{const [y,n]=m.split('-').map(Number);return day(new Date(y,n-2,1,12)).slice(0,7)};
-const find=()=>'<input id="q" type="search" placeholder="Search" value="'+esc(q)+'">'+field('from','From','date',from)+field('to','To','date',to);
+const find=()=>'<input id="q" type="search" placeholder="Search" value="'+esc(q)+'">'+'<div class="two">'+field('from','From','date',from)+field('to','To','date',to)+'</div>';
 function narrow(){document.querySelectorAll('[data-d]').forEach(e=>e.hidden=!(e.firstElementChild.textContent.toLowerCase().includes(q.toLowerCase())&&(!from||e.dataset.d>=from)&&(!to||e.dataset.d<=to)))}
 const row=(a,sub,b,c='',d='',id='')=>`<div class="r"${d?` data-d="${esc(d)}" data-id="${id}"`:''}><div>${a}<small>${sub}</small></div><div class="${c}">${b}</div></div>`;
-function limit(n,used,cap){cap=N(cap);if(!cap)return row(n,'Set it in Settings',money(used));
+function limit(n,used,cap){cap=N(cap);if(!cap)return '';
  const over=used>=cap,near=used>=.8*cap;return row(n,'Limit '+money(cap),money(used)+(over?' Stop':near?' Near limit':''),over||near?'bad':'ok')}
 const field=(id,label,type='text',v='',opts)=>`<label for="${id}">${label}</label>`+(opts?`<select id="${id}">${opts.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('')}</select>`:`<input id="${id}" type="${type}" ${type=='number'?'step="any" min="0" inputmode="decimal"':''} value="${esc(v)}">`);
 const newest=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
 const months=()=>[...Array(6)].map((_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+i);return [day(d).slice(0,7),d.toLocaleString('en',{month:'short'})]});
-const chart=(title,f)=>{const v=months().map(([m,n])=>[n,f(x=>x.date.startsWith(m)),m]),top=Math.max(1,...v.map(x=>Math.abs(x[1])));return `<h2>${title}</h2><div class="chart">`+v.map(([n,x,m])=>`<button class="bar" data-a="bar" data-m="${m}">${x?Math.round(x).toLocaleString():''}<i style="height:${Math.abs(x)/top*80}px${x<0?';background:var(--bad)':''}"></i>${n}</button>`).join('')+'</div>'+(pick?detail():'')};
+const chart=(title,f)=>{const v=months().map(([m,n])=>[n,f(x=>x.date.startsWith(m)),m]),top=Math.max(1,...v.map(x=>Math.abs(x[1])));return `<h2>${title}</h2><div class="chart">`+v.map(([n,x,m])=>`<button class="bar" data-a="bar" data-m="${m}">${x?Math.round(x).toLocaleString():''}<i style="height:${Math.abs(x)/top*80}px${x<0?';background:var(--bad)':''}"></i>${n}</button>`).join('')+'</div>'+(pick&&title=='Saved per month'?detail():'')};
 const detail=()=>{const f=x=>x.date.startsWith(pick);return row(new Date(pick+'-15').toLocaleString('en',{month:'long',year:'numeric'}),'Deposits '+money(txs('Deposit',0,f))+', profit or loss '+money(sum(db.bets.filter(f),pl)),'Saved '+money(moved(f)))};
 const moved=f=>txs('Transfer to Absa',0,f)-sum(db.tx.filter(x=>x.type=='Withdrawal from Absa'&&x.pf!='Own income'&&f(x)),x=>N(x.amt)+N(x.fee))+(db.set.count=='Yes'?txs('Income to Absa',0,f)-sum(db.tx.filter(x=>x.type=='Withdrawal from Absa'&&x.pf=='Own income'&&f(x)),x=>N(x.amt)+N(x.fee)):0);
 function line(t){const m=months(),tg=N(db.set.target)||1;let run=t.saved-sum(m,([k])=>moved(x=>x.date.startsWith(k)));
@@ -58,22 +58,23 @@ bet:()=>!editing&&onBreak()?`<h2>Break active</h2><p class="note">New bets are b
 tx:()=>'<h2>'+(editing?'Edit transaction':'New transaction')+'</h2>'+field('date','Date','date',day())+field('type','Type','','',TT)+field('pf','Platform (income uses Own income)','','',[...P,'Own income'])+field('amt','Amount','number')+field('fee','Fee','number')+field('ref','Reference')+end('tx'),
 pick:()=>'<h2>Quick add</h2><button data-a="new" data-k="bet">Bet</button><button data-a="new" data-k="tx">Transaction</button><button data-a="cancel">Cancel</button>',
 setup:()=>'<h2>Welcome. Set up your ledger</h2>'+[['cur','Currency','text'],['target','Savings target','number'],['date','Target date','date'],['openBP','Betpawa balance now','number'],['open22','22bet balance now','number'],['openW','Winnings already in Absa','number'],['budget','Monthly deposit budget','number'],['mloss','Monthly loss limit','number']].map(([k,l,ty])=>field(k,l,ty,db.set[k]||'')).join('')+'<button data-a="setup">Start</button><button data-a="skip">Skip for now</button><label for="file">Already have a backup? Restore it</label><input id="file" type="file" accept=".json,.txt,application/json,text/plain">'};
+const tidy=o=>(o.match(/<p class="note">.*?<\/p>/)?.[0]||'')+(o.match(/<button data-a="move">.*?<\/button>/)?.[0]||'');
 const views={
 Home(){const t=totals(),s=db.set,mon=new Date();mon.setDate(mon.getDate()-(mon.getDay()+6)%7);const wk=day(mon),m=day().slice(0,7);
  const loss=f=>Math.max(-sum(db.bets.filter(f),pl),0);
  const left=Math.max(s.target-t.saved,0);let need='Set a target date';
  if(s.date){const a=new Date(s.date),b=new Date(),k=(a.getFullYear()-b.getFullYear())*12+a.getMonth()-b.getMonth()+1;need=!left?money(0):s.date<day()?'Date passed':money(left/k)}
  const tile=(l,v,c='')=>`<div class="tile"><small>${l}</small><strong class="${c}">${v}</strong></div>`;
- return '<div class="quick"><button data-a="new" data-k="bet"><i>🎯</i>Add bet</button><button data-a="new" data-k="tx"><i>💸</i>Add money</button></div>'+extras(t)+
+ return '<div class="quick"><button data-a="new" data-k="bet">+ Add bet</button><button data-a="new" data-k="tx">+ Add money</button></div>'+tidy(extras(t))+
  '<h2>Overview</h2><div class="tiles">'+tile('Absa winnings',money(t.win),t.win<0?'bad':'')+tile('Income savings',money(t.inc),t.inc<0?'bad':'')+tile('Net profit or loss',money(t.net),t.net<0?'bad':'ok')+tile('Move to Absa',money(t.wait))+tile('Needed per month',need)+'</div>'+
- weekly()+stages(t)+line(t)+chart('Saved per month',moved)+
- '<h2>Safety checks</h2>'+limit('Deposits this month',txs('Deposit',0,x=>x.date.startsWith(m)),s.budget)+limit('Loss this month',loss(x=>x.date.startsWith(m)),s.mloss)+limit('Loss this week',loss(x=>x.date>=wk),s.wloss)+(t.win>Math.max(t.net,0)?row('Some savings are not from winnings','Check your transfers','',''):'')+'<h2>Need a pause?</h2><div class="quick"><button data-a="b1">24 hour break</button><button data-a="b7">7 day break</button></div>'},
+ weekly()+
+ '<h2>Safety checks</h2>'+(N(s.budget)||N(s.mloss)||N(s.wloss)?'':row('No limits set','Add them in Settings',''))+limit('Deposits this month',txs('Deposit',0,x=>x.date.startsWith(m)),s.budget)+limit('Loss this month',loss(x=>x.date.startsWith(m)),s.mloss)+limit('Loss this week',loss(x=>x.date>=wk),s.wloss)+(t.win>Math.max(t.net,0)?row('Some savings are not from winnings','Check your transfers','',''):'')+'<h2>Need a pause?</h2><div class="quick"><button data-a="b1">24 hour break</button><button data-a="b7">7 day break</button></div>'},
 History(){const list=hist=='Bets'?newest(db.bets.filter(b=>filter=='All'||b.status==filter)).map(b=>row(`<em class="av ${b.pf=='22bet'?'p22':'bp'}"></em>${esc(b.pf)} ${money(b.stake)} at ${N(b.odds)}`,`${esc(b.date)}, ${esc(b.type)}, ${esc(b.status)}`,(b.status=='Pending'?['Won','Lost','Void'].map(x=>`<button class="s" data-a="${x}" data-id="${b.id}">${x}</button>`).join(''):money(pl(b)))+acts(b.id),pl(b)<0?'bad':'ok',b.date,b.id)):newest(db.tx).map(x=>row(`<em class="av ${x.type=='Deposit'?'in_':x.type.startsWith('Withdrawal')?'out_':'save_'}"></em>${esc(x.type)}`,`${esc(x.date)}, ${esc(x.pf)} ${esc(x.ref)}`,money(x.amt)+acts(x.id),'',x.date,x.id));
  return '<div class="seg">'+['Bets','Money'].map(k=>`<button class="${k==hist?'on':''}" data-a="hist" data-k="${k}">${k}</button>`).join('')+'</div>'+find()+(hist=='Bets'?field('filter','Show','',filter,['All','Pending','Won','Lost','Void']):'')+'<p><small>Tap an entry for actions. Swipe right to edit, left to delete.</small></p>'+(list.join('')||'<p>Nothing here yet. Tap + to add an entry.</p>')},
 Reports(){const inM=x=>x.date.startsWith(month),b=db.bets.filter(inM);
  const group=(title,list)=>`<h2>${title}</h2>`+list.map(([n,f])=>{const g=db.bets.filter(x=>(x.status=='Won'||x.status=='Lost')&&f(x)),p=sum(g,pl);return row(n,`${g.length} bet${g.length==1?"":"s"}, ${g.length?Math.round(100*g.filter(x=>x.status=='Won').length/g.length):0}% won`,money(p),p<0?'bad':'ok')}).join('');
  const pm=prevM(month),cmp=(n,f)=>{const a=f(x=>x.date.startsWith(month)),b=f(x=>x.date.startsWith(pm));return row(n,'Last month '+money(b),money(a)+'<small>'+(a>=b?'▲ ':'▼ ')+money(Math.abs(a-b))+'</small>')};
- return field('mon','Month','month',month)+'<h2>Compared with last month</h2>'+cmp('Deposits',f=>txs('Deposit',0,f))+cmp('Profit or loss',f=>sum(db.bets.filter(f),pl))+cmp('Saved',moved)+
+ const all=totals();return line(all)+chart('Saved per month',moved)+stages(all)+'<h2>Monthly report</h2>'+field('mon','Month','month',month)+'<h2>Compared with last month</h2>'+cmp('Deposits',f=>txs('Deposit',0,f))+cmp('Profit or loss',f=>sum(db.bets.filter(f),pl))+cmp('Saved',moved)+
  '<h2>Absa reconciliation</h2>'+row('Expected balance','End of '+month,money(absa(month)))+field('stmt','Statement balance','number',db.rec[month]??'')+'<button data-a="rec">Save statement balance</button>'+Object.keys(db.rec).sort().reverse().map(m=>row(m,'Statement '+money(db.rec[m]),match(m),match(m)=='Matched'?'ok':'bad')).join('')+'<h2>This month</h2>'+row('Deposits','',money(txs('Deposit',0,inM)))+row('Withdrawals','',money(txs('Withdrawal',0,inM)))+row('Staked',b.length+(b.length==1?' bet':' bets'),money(sum(b,x=>N(x.stake))))+row('Profit or loss','',money(sum(b,pl)))+row('Moved to Absa','Winnings transfers',money(txs('Transfer to Absa',0,inM)))+
  chart('Profit or loss per month',f=>sum(db.bets.filter(f),pl))+group('All time by platform',P.map(p=>[p,x=>x.pf==p]))+group('By bet type',TY.map(p=>[p,x=>x.type==p]))+group('By odds',[[1,1.5],[1.5,2],[2,3],[3,5],[5,1e9]].map(([l,h])=>[h>1e6?'5.00 and above':`${l} to under ${h}`,x=>x.odds>=l&&x.odds<h]))},
 Settings(){const s=db.set;
@@ -86,11 +87,11 @@ Settings(){const s=db.set;
  +'<button data-a="set">Save settings</button>'
  +box('stages','Savings stages',db.stages.map((g,i)=>row(money(g.amt),esc(g.date||'No date'),`<button class="s" data-a="unstage" data-k="${i}">Remove</button>`)).join('')+field('samt','Stage amount','number')+field('sdate','Reach it by','date')+'<button data-a="stage">Add stage</button>')
  +box('pin','PIN lock','<p><small>Stops casual snooping but does not encrypt your data. If you forget it, clear the site data and restore a backup.</small></p>'+field('newpin','New PIN (4 to 8 digits)','password')+'<button data-a="pin">Set PIN</button>'+(getPin()?'<button data-a="nopin">Remove PIN</button>':''))
- +box('back','Backup','<p><small>Your records live only on this phone. Export every week.</small></p><button data-a="share">Share backup</button><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json,.txt,application/json,text/plain">')+'<p><small>Version 11</small></p>'}};
+ +box('back','Backup','<p><small>Your records live only on this phone. Export every week.</small></p><button data-a="share">Share backup</button><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json,.txt,application/json,text/plain">')+'<p><small>Version 13</small></p>'}};
 function clean(d){const o=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x=='object');
  d.bets=o(d.bets).map(x=>({...x,id:N(x.id),date:String(x.date||''),paid:x.paid??''}));d.tx=o(d.tx).map(x=>({...x,id:N(x.id),date:String(x.date||''),ref:String(x.ref??'')}));
  d.stages=o(d.stages).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.rec=Object.fromEntries(Object.entries(d.rec||{}).filter(([k])=>/^\d{4}-\d{2}$/.test(k)).map(([k,v])=>[k,N(v)]));d.last=d.last||{};return d}
-let entry='',fails=0,until=Number((()=>{try{return localStorage.getItem('ledgerWait')}catch(e){return 0}})())||0,checking=false;
+let today='',picking=0,entry='',fails=0,until=Number((()=>{try{return localStorage.getItem('ledgerWait')}catch(e){return 0}})())||0,checking=false;
 async function key(k){if(!locked||checking)return;const msg=t=>$('msg').textContent=t;
  if(Date.now()<until)return msg(`Too many tries. Wait ${Math.ceil((until-Date.now())/1000)} seconds.`);
  if(k=='⌫')entry=entry.slice(0,-1);else if(k!='OK'&&entry.length<8)entry+=k;
@@ -121,14 +122,14 @@ function render(){
   $('m').innerHTML=`<div class="lock"${bg?` style="background-image:linear-gradient(#0B1F33cc,#0B1F33ee),url('${esc(bg)}')"`:''}><div class="logo">🔒</div><h2>Savings Ledger</h2><p id="msg">Enter your PIN</p><div id="dots"></div><div class="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k=>`<button data-a="key" data-k="${k}" aria-label="${k=='⌫'?'Delete':k}">${k}</button>`).join('')}</div></div>`;entry='';return}const t=totals(),p=db.set.target>0?Math.max(t.saved,0)/db.set.target*100:0;
  $('h').innerHTML=`<div class="ring" style="background:conic-gradient(#C9A227 ${Math.min(p,100)}%,#ffffff22 0)"><span>${p.toFixed(1)}%</span></div><div><small>Saved towards your target</small><b>${money(t.saved)}</b><small>of ${money(db.set.target)}</small></div>`+(tab=='Home'&&!form?`<div class="chips">${[['Betpawa',t.Betpawa],['22bet',t['22bet']],['This month',sum(db.bets.filter(x=>x.date.startsWith(day().slice(0,7))),pl)]].map(([n,v])=>`<div><small>${n}</small><span${v<0?' class="neg"':''}>${money(v)}</span></div>`).join('')}</div>`:'');
  $('m').innerHTML=(broken?'<p class="bad">Saved data could not be read. Nothing will be overwritten. Restore a backup in Settings.</p>':'')+(form?forms[form]():views[tab]());
- $('plus').hidden=!!form;
+ $('plus').hidden=!!form||tab=='Home';
  keep.forEach(([i,x])=>{if($(i))$(i).value=x});narrow();
  if(typeof history!='undefined'){if(form&&form!='setup'){if(history.state!='f')history.pushState('f','')}else if(history.state=='f')history.back()}
  if(back){document.querySelector(`.r[data-id="${back}"]`)?.classList.add('back');back=null}
  if(tab=='Home'&&!form){if(changed)countUp(t);cheer(t)}else cancelAnimationFrame(raf);
  $('n').innerHTML=Object.keys(views).map(v=>`<button class="${v==tab?'on':''}" data-tab="${v}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="${ICON[v]}"/></svg><br>${v}</button>`).join('')}
 const ICON={Home:'M3 11l9-8 9 8v10H3z',History:'M4 6h16M4 12h16M4 18h16',Reports:'M5 21V10M12 21V3M19 21v-7',Settings:'M4 7h10m4 0h2M4 17h4m4 0h8M16 4v6M10 14v6'};
-document.addEventListener('click',async e=>{const el=e.target.closest('button');if(!el){e.target.closest('.r[data-id]')?.classList.toggle('open');return}const {tab:tb,a,id}=el.dataset,v=i=>$(i).value;
+document.addEventListener('click',async e=>{const el=e.target.closest('button');if(e.target.type=='file')picking=Date.now();if(!el){e.target.closest('.r[data-id]')?.classList.toggle('open');return}const {tab:tb,a,id}=el.dataset,v=i=>$(i).value;
  if(a=='key'){await key(el.dataset.k);return}
  if(locked)return;
  if(a=='pin'){const p=v('newpin');if(!/^\d{4,8}$/.test(p))return alert('Use 4 to 8 digits.');if(prompt('Type the PIN again')!==p)return alert('The PINs do not match.');try{localStorage.setItem(PIN,await hash(p))}catch(e){return alert('Could not save the PIN.')}alert('PIN set.');render();return}
@@ -173,10 +174,11 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button');
  else return;save();if(['bet','tx','set','rec','undo'].includes(a))note({bet:'Bet saved',tx:'Transaction saved',set:'Settings saved',rec:'Statement saved',undo:'Restored'}[a]);if(a=='bet'||a=='tx'){form=null;shown=''}if(a=='set'||a=='setup')shown='';render()});
 document.addEventListener('input',e=>{if(['q','from','to'].includes(e.target.id)){q=$('q').value;from=$('from').value;to=$('to').value;narrow()}if($('prev')){const r=N($('odds').value)*N($('stake').value);$('prev').textContent=r?'Possible return: '+money(r):'Enter odds and stake to see the possible return.'}});
 document.addEventListener('change',async e=>{if(e.target.id=='filter'){filter=e.target.value;render()}if(e.target.id=='mon'){month=e.target.value||day().slice(0,7);render()}
+ if(e.target.type=='file')picking=0;
  if(e.target.id=='bg'){const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await createImageBitmap(f),r=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*r;c.height=im.height*r;c.getContext('2d').drawImage(im,0,0,c.width,c.height);localStorage.setItem('ledgerBg',c.toDataURL('image/jpeg',.75));note('Lock screen photo saved')}catch(x){alert('That photo could not be used.')}return}
  if(e.target.id=='file'){try{const file=e.target.files[0];e.target.value='';const d=JSON.parse(await file.text());if(!Array.isArray(d.bets)||!Array.isArray(d.tx)||!d.set)throw 0;
   if(!confirm('Replace everything on this phone with this backup?'))return;d.set={...blank.set,...d.set};d.rec=d.rec||{};d.last=d.last||{};d.stages=(d.stages||[]).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.setup=true;d.cheered=N(d.cheered);d.breakUntil=Math.max(N(d.breakUntil),N(db.breakUntil));[...d.bets,...d.tx].forEach(x=>{x.id=N(x.id);x.date=String(x.date)});db=clean(d);broken=false;editing=null;form=null;shown='';save();render();note('Backup restored')}catch(x){alert('That file is not a ledger backup.')}}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(getPin()&&hid&&Date.now()-hid>6e4){if(!locked)draft=[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]);locked=true;render()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(getPin()&&hid&&Date.now()-hid>(Date.now()-picking<3e5?3e5:6e4)){if(!locked)draft=[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]);locked=true;render()}});
 let sx=0,sy=0;
 document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 document.addEventListener('touchend',e=>{const r=e.target.closest('.r[data-id]');if(!r||locked)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
@@ -186,8 +188,9 @@ document.addEventListener('keydown',e=>{if(!locked)return;if(/^\d$/.test(e.key))
 const go=()=>{document.body.classList.remove('splashing');$('splash')?.classList.add('gone');setTimeout(()=>$('splash')?.remove?.(),400)};
 if($('splash')){if(still())go();else{$('splash').onclick=go;setTimeout(go,1400)}}
 window.addEventListener('popstate',()=>{if(form&&form!='setup'&&!locked){form=null;editing=null;shown='';render()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!locked)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!locked&&today!=day()){today=day();render()}});
 db=clean(db);
 if(typeof history!='undefined'&&history.state=='f')history.replaceState(null,'');
+today=day();
 locked=!!getPin();render();navigator.storage?.persist?.();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
