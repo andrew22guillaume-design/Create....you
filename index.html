@@ -23,6 +23,16 @@ main{padding-bottom:80px}summary{margin-top:14px}
 :root[data-theme=Light]{color-scheme:light;--bg:#EEF1F6;--c:#fff;--t:#14233A;--m:#667085;--l:#e3e7ee;--ok:#0F7B5F;--bad:#B23A48}
 :root[data-theme=Dark]{color-scheme:dark;--bg:#101214;--c:#1C1F23;--t:#F1F3F5;--m:#A5ADB8;--l:#31363D;--ok:#4FD1A5;--bad:#FF8A96}
 :root[data-theme="Navy gold"]{color-scheme:dark;--bg:#0B1F33;--c:#132D4A;--t:#FFF6DC;--m:#C9B986;--l:#2B4868;--ok:#4FD1A5;--bad:#FF8A96}
+*{-webkit-tap-highlight-color:transparent}button,input,select,summary{touch-action:manipulation}button:active{transform:scale(.97)}button{transition:transform .08s}
+.in{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.box{background:var(--c);border-radius:16px;margin-top:12px;padding:0 14px}.box[open]{padding-bottom:16px}.box summary{margin:0;padding:16px 0;font-weight:600}.box input,.box select{background:var(--bg)}
+#u{right:90px!important;bottom:100px!important}#ok{top:auto!important;bottom:170px}
+*{-webkit-tap-highlight-color:transparent}button,input,select,summary{touch-action:manipulation}button:active{transform:scale(.97)}button{transition:transform .08s}
+.in{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.box{background:var(--c);border-radius:16px;margin-top:12px;padding:0 14px}.box[open]{padding-bottom:16px}.box summary{margin:0;padding:16px 0;font-weight:600}.box input,.box select{background:var(--bg)}
+#u{right:90px!important;bottom:100px!important}#ok{top:auto!important;bottom:170px}
 </style>
 <header id="h"></header><main id="m"></main><div id="u" hidden style="position:fixed;bottom:84px;left:12px;right:12px"><button data-a="undo">Entry deleted. Tap to undo</button></div><div id="ok" role="status" hidden style="position:fixed;top:12px;left:24px;right:24px;background:#0F7B5F;color:#fff;padding:12px;border-radius:12px;text-align:center"></div><button id="plus" data-a="plus" aria-label="Quick add" hidden>+</button><nav id="n"></nav>
 <script src="app.js"></script></html>
