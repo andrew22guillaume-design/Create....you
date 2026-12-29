@@ -15,6 +15,14 @@ button{background:#1B4570;color:#fff;border:0;margin-top:14px;font-weight:600}.s
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0B1F33;padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:4px}nav button{margin:0;background:none;font-size:13px;padding:12px 2px}nav .on{background:var(--g);color:#0B1F33}
 [hidden]{display:none!important}
 .r>div{min-width:0;overflow-wrap:anywhere}.r>:first-child{flex:1}.r>:last-child{max-width:62%}header b{overflow-wrap:anywhere}
+.seg{display:flex;gap:8px}.seg button{background:var(--c);color:var(--t)}.seg .on,:root[data-theme="Navy gold"] button.on{background:var(--g);color:#0B1F33}
+.r[data-id]{touch-action:pan-y;margin-bottom:8px;border-radius:14px}.act{display:none}.r.open .act{display:block}
+#plus{position:fixed;right:18px;bottom:100px;width:60px;height:60px;border-radius:50%;background:#C9A227;color:#0B1F33;font-size:32px;margin:0;padding:0;box-shadow:0 6px 18px #0006}
+.chart .bar{background:none;color:var(--m);padding:0;margin:0;font-size:11px;flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}.bar i{width:100%}
+main{padding-bottom:80px}summary{margin-top:14px}
+:root[data-theme=Light]{color-scheme:light;--bg:#EEF1F6;--c:#fff;--t:#14233A;--m:#667085;--l:#e3e7ee;--ok:#0F7B5F;--bad:#B23A48}
+:root[data-theme=Dark]{color-scheme:dark;--bg:#101214;--c:#1C1F23;--t:#F1F3F5;--m:#A5ADB8;--l:#31363D;--ok:#4FD1A5;--bad:#FF8A96}
+:root[data-theme="Navy gold"]{color-scheme:dark;--bg:#0B1F33;--c:#132D4A;--t:#FFF6DC;--m:#C9B986;--l:#2B4868;--ok:#4FD1A5;--bad:#FF8A96}
 </style>
-<header id="h"></header><main id="m"></main><div id="u" hidden style="position:fixed;bottom:84px;left:12px;right:12px"><button data-a="undo">Entry deleted. Tap to undo</button></div><div id="ok" role="status" hidden style="position:fixed;top:12px;left:24px;right:24px;background:#0F7B5F;color:#fff;padding:12px;border-radius:12px;text-align:center"></div><nav id="n"></nav>
+<header id="h"></header><main id="m"></main><div id="u" hidden style="position:fixed;bottom:84px;left:12px;right:12px"><button data-a="undo">Entry deleted. Tap to undo</button></div><div id="ok" role="status" hidden style="position:fixed;top:12px;left:24px;right:24px;background:#0F7B5F;color:#fff;padding:12px;border-radius:12px;text-align:center"></div><button id="plus" data-a="plus" aria-label="Quick add" hidden>+</button><nav id="n"></nav>
 <script src="app.js"></script></html>
