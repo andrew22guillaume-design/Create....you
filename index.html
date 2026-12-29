@@ -33,6 +33,13 @@ main{padding-bottom:80px}summary{margin-top:14px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .box{background:var(--c);border-radius:16px;margin-top:12px;padding:0 14px}.box[open]{padding-bottom:16px}.box summary{margin:0;padding:16px 0;font-weight:600}.box input,.box select{background:var(--bg)}
 #u{right:90px!important;bottom:100px!important}#ok{top:auto!important;bottom:170px}
+.in .bar i{transform-origin:bottom;animation:rise .5s ease-out backwards}@keyframes rise{from{transform:scaleY(0)}}
+.in .draw{stroke-dasharray:1;animation:draw .9s ease-out}@keyframes draw{from{stroke-dashoffset:1}}
+.sheet{animation:up .28s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{opacity:0;transform:translateY(60px)}}
+.out{animation:out .22s ease-in forwards}@keyframes out{to{opacity:0;transform:translateX(-100%)}}
+.back{animation:back .28s ease-out}@keyframes back{from{opacity:0;transform:translateX(-100%)}}
+.glow{animation:glow 1.2s ease-in-out 2}@keyframes glow{50%{box-shadow:0 0 0 4px #C9A227,0 0 24px #C9A227}}
+body{overflow-x:hidden}
 </style>
 <header id="h"></header><main id="m"></main><div id="u" hidden style="position:fixed;bottom:84px;left:12px;right:12px"><button data-a="undo">Entry deleted. Tap to undo</button></div><div id="ok" role="status" hidden style="position:fixed;top:12px;left:24px;right:24px;background:#0F7B5F;color:#fff;padding:12px;border-radius:12px;text-align:center"></div><button id="plus" data-a="plus" aria-label="Quick add" hidden>+</button><nav id="n"></nav>
 <script src="app.js"></script></html>

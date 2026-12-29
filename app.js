@@ -1,5 +1,5 @@
 const KEY='ledger1',$=i=>document.getElementById(i),P=['Betpawa','22bet'],TY=['Single','Multi','System','Live','Other'],TT=['Deposit','Withdrawal','Transfer to Absa','Income to Absa','Withdrawal from Absa'];
-const blank={bets:[],tx:[],set:{cur:'',target:200000,date:'',budget:0,mloss:0,wloss:0,stake:0,pct:0,openBP:0,open22:0,openW:0,openI:0,count:'No',bank:'',theme:'Auto'},breakUntil:0,backup:'',rec:{},last:{},stages:[],setup:false};
+const blank={bets:[],tx:[],set:{cur:'',target:200000,date:'',budget:0,mloss:0,wloss:0,stake:0,pct:0,openBP:0,open22:0,openW:0,openI:0,count:'No',bank:'',theme:'Auto'},breakUntil:0,backup:'',rec:{},last:{},stages:[],cheered:0,setup:false};
 let db,tab='Home',month,broken=false,editing=null,filter='All',q='',from='',to='',gone=null,timer,locked=false,hid=0,form=null,hist='Bets',pick='';
 const PIN='ledgerPin',getPin=()=>{try{return localStorage.getItem(PIN)}catch(e){return null}};
 const hash=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ledger:'+p)))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -35,8 +35,8 @@ const detail=()=>{const f=x=>x.date.startsWith(pick);return row(new Date(pick+'-
 const moved=f=>txs('Transfer to Absa',0,f)-sum(db.tx.filter(x=>x.type=='Withdrawal from Absa'&&x.pf!='Own income'&&f(x)),x=>N(x.amt)+N(x.fee))+(db.set.count=='Yes'?txs('Income to Absa',0,f)-sum(db.tx.filter(x=>x.type=='Withdrawal from Absa'&&x.pf=='Own income'&&f(x)),x=>N(x.amt)+N(x.fee)):0);
 function line(t){const m=months(),tg=N(db.set.target)||1;let run=t.saved-sum(m,([k])=>moved(x=>x.date.startsWith(k)));
  const v=m.map(([k])=>run+=moved(x=>x.date.startsWith(k))),top=Math.max(tg,...v),y=n=>100-Math.max(n,0)/top*90;
- return `<h2>Progress against target</h2><div class="chart"><svg viewBox="0 0 300 105" width="100%" height="100%" preserveAspectRatio="none" role="img" aria-label="Saved ${Math.round(t.saved)} of ${tg}"><path d="M0 ${y(tg)}H300" stroke="#B23A48" stroke-dasharray="6 4" fill="none"/><polyline points="${v.map((n,i)=>i*60+','+y(n)).join(' ')}" fill="none" stroke="#C9A227" stroke-width="4"/></svg></div>`}
-const stages=t=>db.stages.length?'<h2>Savings stages</h2>'+db.stages.map(g=>{const done=t.saved>=g.amt,late=!done&&g.date&&g.date<day();return row(money(g.amt),g.date?'By '+esc(g.date):'No date',done?'Reached':late?'Past date':money(g.amt-t.saved)+' to go',done?'ok':late?'bad':'')}).join(''):'';
+ return `<h2>Progress against target</h2><div class="chart"><svg viewBox="0 0 300 105" width="100%" height="100%" preserveAspectRatio="none" role="img" aria-label="Saved ${Math.round(t.saved)} of ${tg}"><path d="M0 ${y(tg)}H300" stroke="#B23A48" stroke-dasharray="6 4" fill="none"/><polyline pathLength="1" class="draw" points="${v.map((n,i)=>i*60+','+y(n)).join(' ')}" fill="none" stroke="#C9A227" stroke-width="4"/></svg></div>`}
+const stages=t=>db.stages.length?'<h2>Savings stages</h2>'+db.stages.map(g=>{const done=t.saved>=g.amt,late=!done&&g.date&&g.date<day();return row(money(g.amt),g.date?'By '+esc(g.date):'No date',done?'Reached':late?'Past date':money(g.amt-t.saved)+' to go',done?'ok':late?'bad':'').replace('class="r"',`class="r" data-goal="${g.amt}"`)}).join(''):'';
 const onBreak=()=>db.breakUntil>Date.now();
 function weekly(){const d=new Date();d.setHours(12);d.setDate(d.getDate()-(d.getDay()+6)%7);const w=day(d);d.setDate(d.getDate()-7);const l=day(d);
  const info=f=>{const b=db.bets.filter(f);return{n:b.length,stake:sum(b,x=>N(x.stake)),p:sum(b,pl)}};
@@ -84,18 +84,26 @@ Settings(){const s=db.set;
  +box('stages','Savings stages',db.stages.map((g,i)=>row(money(g.amt),esc(g.date||'No date'),`<button class="s" data-a="unstage" data-k="${i}">Remove</button>`)).join('')+field('samt','Stage amount','number')+field('sdate','Reach it by','date')+'<button data-a="stage">Add stage</button>')
  +box('pin','PIN lock','<p><small>Stops casual snooping but does not encrypt your data. If you forget it, clear the site data and restore a backup.</small></p>'+field('newpin','New PIN (4 to 8 digits)','password')+'<button data-a="pin">Set PIN</button>'+(getPin()?'<button data-a="nopin">Remove PIN</button>':''))
  +box('back','Backup','<p><small>Your records live only on this phone. Export every week.</small></p><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json">')}};
-let shown='',nt,draft=[];
+let shown='',nt,draft=[],back=null,busy=false,raf=0,wait=null;
+const still=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function countUp(t){cancelAnimationFrame(raf);if(still())return;const h=$('h'),b=h.querySelector('b'),ring=h.querySelector('.ring'),tg=Number(db.set.target)||0,t0=performance.now();
+ const step=now=>{const k=Math.min((now-t0)/700,1),e=1-Math.pow(1-k,3),v=t.saved*e,p=tg?Math.max(v,0)/tg*100:0;b.innerHTML=money(k<1?Math.round(v):t.saved);ring.style.background=`conic-gradient(#C9A227 ${Math.min(p,100)}%,#ffffff22 0)`;ring.firstElementChild.textContent=p.toFixed(1)+'%';if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+function cheer(t){const marks=db.stages.length?db.stages.map(g=>g.amt):[10,25,50,75,100].map(p=>db.set.target*p/100);
+ const hit=marks.filter(a=>a>0&&t.saved>=a&&a>db.cheered);if(!hit.length)return;db.cheered=Math.max(...hit);save();
+ $('h').classList.add('glow');setTimeout(()=>$('h').classList.remove('glow'),2500);document.querySelectorAll('[data-goal]').forEach(e=>{if(hit.includes(Number(e.dataset.goal)))e.classList.add('glow')});note('Savings milestone reached')}
 const opened=new Set(['goal']);
 document.addEventListener('toggle',e=>{const k=e.target.dataset?.box;if(k)e.target.open?opened.add(k):opened.delete(k)},true);
 function note(m){const e=$('ok');e.textContent=m;e.hidden=false;clearTimeout(nt);nt=setTimeout(()=>e.hidden=true,2000)}
 function render(){
  document.documentElement.dataset.theme=db.set.theme;
- const keep=!locked&&draft.length?draft.splice(0):shown==(form||tab)?[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]):[];if(shown!=(form||tab)){const m=$('m');m.classList?.remove('in');void m.offsetWidth;m.classList?.add('in')}shown=locked?'':form||tab;
+ const keep=!locked&&draft.length?draft.splice(0):shown==(form||tab)?[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]):[];const changed=shown!=(form||tab);$('m').className=changed?(form?'sheet':'in'):'';shown=locked?'':form||tab;
  if(locked){$('u').hidden=true;$('plus').hidden=true;$('h').innerHTML='<b>Ledger locked</b>';$('n').innerHTML='';$('m').innerHTML=field('pin','Enter PIN','password')+'<button data-a="unlock">Unlock</button>';return}const t=totals(),p=db.set.target>0?Math.max(t.saved,0)/db.set.target*100:0;
  $('h').innerHTML=`<div class="ring" style="background:conic-gradient(#C9A227 ${Math.min(p,100)}%,#ffffff22 0)"><span>${p.toFixed(1)}%</span></div><div><small>Saved towards your target</small><b>${money(t.saved)}</b><small>of ${money(db.set.target)}</small></div>`;
  $('m').innerHTML=(broken?'<p class="bad">Saved data could not be read. Nothing will be overwritten. Restore a backup in Settings.</p>':'')+(form?forms[form]():views[tab]());
  $('plus').hidden=!!form;
  keep.forEach(([i,x])=>{if($(i))$(i).value=x});narrow();
+ if(back){document.querySelector(`.r[data-id="${back}"]`)?.classList.add('back');back=null}
+ if(tab=='Home'&&!form){if(changed)countUp(t);cheer(t)}else cancelAnimationFrame(raf);
  $('n').innerHTML=Object.keys(views).map(v=>`<button class="${v==tab?'on':''}" data-tab="${v}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="${ICON[v]}"/></svg><br>${v}</button>`).join('')}
 const ICON={Home:'M3 11l9-8 9 8v10H3z',History:'M4 6h16M4 12h16M4 18h16',Reports:'M5 21V10M12 21V3M19 21v-7',Settings:'M4 7h10m4 0h2M4 17h4m4 0h8M16 4v6M10 14v6'};
 document.addEventListener('click',async e=>{const el=e.target.closest('button');if(!el){e.target.closest('.r[data-id]')?.classList.toggle('open');return}const {tab:tb,a,id}=el.dataset,v=i=>$(i).value;
@@ -119,9 +127,9 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button');
   if(!x.date||x.date>day()||x.amt<=0||x.fee<0)return alert('Enter a date up to today and an amount above 0.');
   if(x.pf=='Own income'&&!x.type.includes('Absa')||x.pf=='Own income'&&x.type=='Transfer to Absa')return alert('Choose Betpawa or 22bet for this type.');if(editing){x.id=editing;db.tx=db.tx.filter(y=>y.id!=editing);editing=null}db.tx.push(x)}
  else if(['Won','Lost','Void'].includes(a))db.bets.find(b=>b.id==id).status=a;
- else if(a=='del'){const k=db.bets.some(x=>x.id==id)?'bets':'tx';gone={k,item:db[k].find(x=>x.id==id)};db[k]=db[k].filter(x=>x.id!=id);if(editing==id)editing=null;
+ else if(a=='del'){if(busy)return;const line=el.closest('.r');if(line&&!still()){busy=true;line.classList.add('out');await new Promise(r=>setTimeout(r,220));busy=false}const k=db.bets.some(x=>x.id==id)?'bets':'tx';gone={k,item:db[k].find(x=>x.id==id)};db[k]=db[k].filter(x=>x.id!=id);if(editing==id)editing=null;
   $('u').hidden=false;clearTimeout(timer);timer=setTimeout(()=>{$('u').hidden=true;gone=null},8000)}
- else if(a=='undo'){if(!gone)return;db[gone.k].push(gone.item);gone=null;$('u').hidden=true}
+ else if(a=='undo'){if(!gone)return;db[gone.k].push(gone.item);back=gone.item.id;gone=null;$('u').hidden=true}
  else if(a=='setup'){for(const k of ['cur','date'])db.set[k]=v(k);for(const k of ['target','openBP','open22','openW','budget','mloss'])db.set[k]=Math.max(N(v(k)),0);db.setup=true;form=null}
  else if(a=='stage'){const amt=N(v('samt'));if(amt<=0)return alert('Enter a stage amount above 0.');db.stages.push({amt,date:v('sdate')});db.stages.sort((x,y)=>x.amt-y.amt);$('samt').value=$('sdate').value=''}
  else if(a=='unstage')db.stages.splice(el.dataset.k,1);
@@ -138,12 +146,13 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button');
 document.addEventListener('input',e=>{if(['q','from','to'].includes(e.target.id)){q=$('q').value;from=$('from').value;to=$('to').value;narrow()}if($('prev')){const r=N($('odds').value)*N($('stake').value);$('prev').textContent=r?'Possible return: '+money(r):'Enter odds and stake to see the possible return.'}});
 document.addEventListener('change',async e=>{if(e.target.id=='filter'){filter=e.target.value;render()}if(e.target.id=='mon'){month=e.target.value||day().slice(0,7);render()}
  if(e.target.id=='file'){try{const file=e.target.files[0];e.target.value='';const d=JSON.parse(await file.text());if(!Array.isArray(d.bets)||!Array.isArray(d.tx)||!d.set)throw 0;
-  if(!confirm('Replace everything on this phone with this backup?'))return;d.set={...blank.set,...d.set};d.rec=d.rec||{};d.last=d.last||{};d.stages=(d.stages||[]).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.setup=true;d.breakUntil=Math.max(N(d.breakUntil),N(db.breakUntil));[...d.bets,...d.tx].forEach(x=>{x.id=N(x.id);x.date=String(x.date)});db=d;broken=false;editing=null;form=null;shown='';save();render();note('Backup restored')}catch(x){alert('That file is not a ledger backup.')}}});
+  if(!confirm('Replace everything on this phone with this backup?'))return;d.set={...blank.set,...d.set};d.rec=d.rec||{};d.last=d.last||{};d.stages=(d.stages||[]).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.setup=true;d.cheered=N(d.cheered);d.breakUntil=Math.max(N(d.breakUntil),N(db.breakUntil));[...d.bets,...d.tx].forEach(x=>{x.id=N(x.id);x.date=String(x.date)});db=d;broken=false;editing=null;form=null;shown='';save();render();note('Backup restored')}catch(x){alert('That file is not a ledger backup.')}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(getPin()&&hid&&Date.now()-hid>6e4){if(!locked)draft=[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]);locked=true;render()}});
 let sx=0,sy=0;
 document.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
 document.addEventListener('touchend',e=>{const r=e.target.closest('.r[data-id]');if(!r||locked)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
  if(Math.abs(dx)>90&&Math.abs(dy)<40)r.querySelector(`[data-a="${dx>0?'edit':'del'}"]`)?.click()});
 if(!db.setup&&!broken&&!db.bets.length&&!db.tx.length)form='setup';
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pin')document.querySelector('[data-a=unlock]').click()});
 locked=!!getPin();render();navigator.storage?.persist?.();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
