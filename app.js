@@ -25,8 +25,8 @@ const prevM=m=>{const [y,n]=m.split('-').map(Number);return day(new Date(y,n-2,1
 const find=()=>'<input id="q" type="search" placeholder="Search" value="'+esc(q)+'">'+'<div class="two">'+field('from','From','date',from)+field('to','To','date',to)+'</div>';
 function narrow(){document.querySelectorAll('[data-d]').forEach(e=>e.hidden=!(e.firstElementChild.textContent.toLowerCase().includes(q.toLowerCase())&&(!from||e.dataset.d>=from)&&(!to||e.dataset.d<=to)))}
 const row=(a,sub,b,c='',d='',id='')=>`<div class="r"${d?` data-d="${esc(d)}" data-id="${id}"`:''}><div>${a}<small>${sub}</small></div><div class="${c}">${b}</div></div>`;
-function limit(n,used,cap){cap=N(cap);if(!cap)return '';
- const over=used>=cap,near=used>=.8*cap;return row(n,'Limit '+money(cap),money(used)+(over?' Stop':near?' Near limit':''),over||near?'bad':'ok')}
+function limit(n,used,cap){cap=N(cap);if(!cap)return '';const p=used/cap*100,c=p>=100?'bad':p>=80?'g':'ok';
+ return `<div class="card meter"><div><span>${p>=100?'⛔':p>=80?'⚠️':'✅'} ${n}</span><b>${money(used)} / ${money(cap)}</b></div><i><u style="width:${Math.min(p,100)}%;background:var(--${c})"></u></i></div>`}
 const field=(id,label,type='text',v='',opts)=>`<label for="${id}">${label}</label>`+(opts?`<select id="${id}">${opts.map(o=>`<option${o==v?' selected':''}>${o}</option>`).join('')}</select>`:`<input id="${id}" type="${type}" ${type=='number'?'step="any" min="0" inputmode="decimal"':''} value="${esc(v)}">`);
 const newest=a=>[...a].sort((x,y)=>y.date.localeCompare(x.date)||y.id-x.id);
 const months=()=>[...Array(6)].map((_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+i);return [day(d).slice(0,7),d.toLocaleString('en',{month:'short'})]});
@@ -40,13 +40,13 @@ const stages=t=>db.stages.length?'<h2>Savings stages</h2>'+db.stages.map(g=>{con
 const onBreak=()=>db.breakUntil>Date.now();
 function weekly(){const d=new Date();d.setHours(12);d.setDate(d.getDate()-(d.getDay()+6)%7);const w=day(d);d.setDate(d.getDate()-7);const l=day(d);
  const info=f=>{const b=db.bets.filter(f);return{n:b.length,stake:sum(b,x=>N(x.stake)),p:sum(b,pl)}};
- const a=info(x=>x.date>=w),z=info(x=>x.date>=l&&x.date<w),r=(n,o)=>row(n,`${o.n} bet${o.n==1?"":"s"}, staked ${money(o.stake)}`,money(o.p),o.p<0?'bad':'ok');
- const warn=a.p<0&&z.p<0?'You have lost money two weeks in a row. Consider stopping or taking a break.':a.p<0?'You are losing this week. Do not try to win it back.':z.p<0?'You lost money last week. Review your bets before placing more.':'';
- return '<h2>Weekly summary</h2>'+r('This week',a)+r('Last week',z)+(warn?`<p class="note bad">${warn}</p>`:'')}
+ const a=info(x=>x.date>=w),z=info(x=>x.date>=l&&x.date<w),top=Math.max(1,Math.abs(a.p),Math.abs(z.p)),r=(n,o)=>`<div class="hbar"><div><span>${n} <small>(${o.n})</small></span><b class="${o.p<0?'bad':'ok'}">${money(o.p)}</b></div><i style="width:${Math.max(Math.abs(o.p)/top*100,2)}%;background:var(--${o.p<0?'bad':'ok'})"></i></div>`;
+ const warn=a.p<0&&z.p<0?'⛔ 2 losing weeks. Take a break.':a.p<0?'⚠️ Down this week. Don’t chase it.':z.p<0?'⚠️ Down last week.':'';
+ return '<h2>Weekly summary</h2><div class="card">'+r('This week',a)+r('Last week',z)+'</div>'+(warn?`<p class="note bad">${warn}</p>`:'')}
 function extras(t){const s=db.set,p=s.target>0?t.saved/s.target*100:0,next=[10,25,50,75,100].find(x=>x>p);let o='';
- if(db.breakUntil>Date.now())o+=`<p class="note">You are on a betting break until ${new Date(db.breakUntil).toLocaleString()}.</p>`;
- if((db.bets.length||db.tx.length)&&(!db.backup||Date.now()-new Date(db.backup)>6048e5))o+='<p class="note">Your backup is overdue. Share or export one in Settings.</p>';
- if(next&&!db.stages.length)o+=`<p class="note">Next milestone: ${next}%, ${money(s.target*next/100-t.saved)} to go.</p>`;
+ if(db.breakUntil>Date.now())o+=`<p class="note">⏸ Break until ${new Date(db.breakUntil).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>`;
+ if((db.bets.length||db.tx.length)&&(!db.backup||Date.now()-new Date(db.backup)>6048e5))o+='<p class="note">☁️ Backup due <button class="s" data-a="share">Back up now</button></p>';
+ if(next&&!db.stages.length)o+=`<p class="note">🏁 ${money(s.target*next/100-t.saved)} to ${next}%</p>`;
  const pace=sum(months().slice(3),([m])=>moved(x=>x.date.startsWith(m)))/3;
  if(pace>0&&t.saved<s.target){const n=Math.ceil((s.target-t.saved)/pace);if(n<600){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+n);o+=`<p class="note">At your recent average, you would reach the target around ${d.toLocaleString('en',{month:'long',year:'numeric'})}. Winnings are not guaranteed.</p>`}}
  if(t.wait>0)o+=`<button data-a="move">Record ${money(t.wait)} moved to Absa</button>`;
@@ -59,18 +59,20 @@ tx:()=>'<h2>'+(editing?'Edit transaction':'New transaction')+'</h2>'+field('date
 pick:()=>'<h2>Quick add</h2><button data-a="new" data-k="bet">Bet</button><button data-a="new" data-k="tx">Transaction</button><button data-a="cancel">Cancel</button>',
 setup:()=>'<h2>Welcome. Set up your ledger</h2>'+[['cur','Currency','text'],['target','Savings target','number'],['date','Target date','date'],['openBP','Betpawa balance now','number'],['open22','22bet balance now','number'],['openW','Winnings already in Absa','number'],['budget','Monthly deposit budget','number'],['mloss','Monthly loss limit','number']].map(([k,l,ty])=>field(k,l,ty,db.set[k]||'')).join('')+'<button data-a="setup">Start</button><button data-a="skip">Skip for now</button><label for="file">Already have a backup? Restore it</label><input id="file" type="file" accept=".json,.txt,application/json,text/plain">'};
 const tidy=o=>(o.match(/<p class="note">.*?<\/p>/)?.[0]||'')+(o.match(/<button data-a="move">.*?<\/button>/)?.[0]||'');
+const IC={bet:'M12 3a9 9 0 100 18 9 9 0 000-18zm0 5a4 4 0 100 8 4 4 0 000-8z',cash:'M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6z',bank:'M3 10l9-6 9 6M5 10v8m5-8v8m4-8v8m5-8v8M3 20h18',job:'M4 8h16v12H4zM9 8V5h6v3',up:'M4 17l6-6 4 4 6-8M15 7h5v5',move:'M4 12h15m-6-6l6 6-6 6',cal:'M4 6h16v14H4zM4 10h16M8 3v5m8-5v5'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 const views={
 Home(){const t=totals(),s=db.set,mon=new Date();mon.setDate(mon.getDate()-(mon.getDay()+6)%7);const wk=day(mon),m=day().slice(0,7);
  const loss=f=>Math.max(-sum(db.bets.filter(f),pl),0);
  const left=Math.max(s.target-t.saved,0);let need='Set a target date';
  if(s.date){const a=new Date(s.date),b=new Date(),k=(a.getFullYear()-b.getFullYear())*12+a.getMonth()-b.getMonth()+1;need=!left?money(0):s.date<day()?'Date passed':money(left/k)}
- const tile=(l,v,c='')=>`<div class="tile"><small>${l}</small><strong class="${c}">${v}</strong></div>`;
- return '<div class="quick"><button data-a="new" data-k="bet">+ Add bet</button><button data-a="new" data-k="tx">+ Add money</button></div>'+tidy(extras(t))+
- '<h2>Overview</h2><div class="tiles">'+tile('Absa winnings',money(t.win),t.win<0?'bad':'')+tile('Income savings',money(t.inc),t.inc<0?'bad':'')+tile('Net profit or loss',money(t.net),t.net<0?'bad':'ok')+tile('Move to Absa',money(t.wait))+tile('Needed per month',need)+'</div>'+
+ const tile=(l,v,c='',i='cash')=>`<div class="tile">${ic(i)}<small>${l}</small><strong class="${c}">${v}</strong></div>`;
+ return '<div class="quick"><button data-a="new" data-k="bet">'+ic('bet')+'Bet</button><button data-a="new" data-k="tx">'+ic('cash')+'Money</button></div>'+tidy(extras(t))+
+ '<div class="tiles">'+tile('Absa',money(t.win),t.win<0?'bad':'','bank')+tile('Income',money(t.inc),t.inc<0?'bad':'','job')+tile('Profit',money(t.net),t.net<0?'bad':'ok','up')+tile('To move',money(t.wait),'','move')+tile('Per month',need,'','cal')+'</div>'+
  weekly()+
- '<h2>Safety checks</h2>'+(N(s.budget)||N(s.mloss)||N(s.wloss)?'':row('No limits set','Add them in Settings',''))+limit('Deposits this month',txs('Deposit',0,x=>x.date.startsWith(m)),s.budget)+limit('Loss this month',loss(x=>x.date.startsWith(m)),s.mloss)+limit('Loss this week',loss(x=>x.date>=wk),s.wloss)+(t.win>Math.max(t.net,0)?row('Some savings are not from winnings','Check your transfers','',''):'')+'<h2>Need a pause?</h2><div class="quick"><button data-a="b1">24 hour break</button><button data-a="b7">7 day break</button></div>'},
-History(){const list=hist=='Bets'?newest(db.bets.filter(b=>filter=='All'||b.status==filter)).map(b=>row(`<em class="av ${b.pf=='22bet'?'p22':'bp'}"></em>${esc(b.pf)} ${money(b.stake)} at ${N(b.odds)}`,`${esc(b.date)}, ${esc(b.type)}, ${esc(b.status)}`,(b.status=='Pending'?['Won','Lost','Void'].map(x=>`<button class="s" data-a="${x}" data-id="${b.id}">${x}</button>`).join(''):money(pl(b)))+acts(b.id),pl(b)<0?'bad':'ok',b.date,b.id)):newest(db.tx).map(x=>row(`<em class="av ${x.type=='Deposit'?'in_':x.type.startsWith('Withdrawal')?'out_':'save_'}"></em>${esc(x.type)}`,`${esc(x.date)}, ${esc(x.pf)} ${esc(x.ref)}`,money(x.amt)+acts(x.id),'',x.date,x.id));
- return '<div class="seg">'+['Bets','Money'].map(k=>`<button class="${k==hist?'on':''}" data-a="hist" data-k="${k}">${k}</button>`).join('')+'</div>'+find()+(hist=='Bets'?field('filter','Show','',filter,['All','Pending','Won','Lost','Void']):'')+'<p><small>Tap an entry for actions. Swipe right to edit, left to delete.</small></p>'+(list.join('')||'<p>Nothing here yet. Tap + to add an entry.</p>')},
+ '<h2>Limits</h2>'+(N(s.budget)||N(s.mloss)||N(s.wloss)?'':'<p class="note">🛡 Set limits in Settings</p>')+limit('Deposits',txs('Deposit',0,x=>x.date.startsWith(m)),s.budget)+limit('Month loss',loss(x=>x.date.startsWith(m)),s.mloss)+limit('Week loss',loss(x=>x.date>=wk),s.wloss)+(t.win>Math.max(t.net,0)?'<p class="note">⚠️ Savings exceed winnings</p>':'')+'<h2>Pause</h2><div class="quick"><button data-a="b1">⏸ 24 hours</button><button data-a="b7">⏸ 7 days</button></div>'},
+History(){const list=hist=='Bets'?newest(db.bets.filter(b=>filter=='All'||b.status==filter)).map(b=>row(`<em class="av ${b.pf=='22bet'?'p22':'bp'}"></em>${esc(b.pf)} ${money(b.stake)} at ${N(b.odds)}`,`${esc(b.date)}, ${esc(b.type)} <span class="pill ${esc(b.status)}">${{Won:'✓',Lost:'✕',Void:'○',Pending:'◷'}[b.status]||''} ${esc(b.status)}</span>`,(b.status=='Pending'?['Won','Lost','Void'].map(x=>`<button class="s" data-a="${x}" data-id="${b.id}">${x}</button>`).join(''):money(pl(b)))+acts(b.id),pl(b)<0?'bad':'ok',b.date,b.id)):newest(db.tx).map(x=>row(`<em class="av ${x.type=='Deposit'?'in_':x.type.startsWith('Withdrawal')?'out_':'save_'}"></em>${esc(x.type)}`,`${esc(x.date)}, ${esc(x.pf)} ${esc(x.ref)}`,money(x.amt)+acts(x.id),'',x.date,x.id));
+ return '<div class="seg">'+['Bets','Money'].map(k=>`<button class="${k==hist?'on':''}" data-a="hist" data-k="${k}">${k}</button>`).join('')+'</div>'+`<details class="box" data-box="find"${opened.has('find')?' open':''}><summary>🔍 Filter</summary>`+find()+(hist=='Bets'?field('filter','Show','',filter,['All','Pending','Won','Lost','Void']):'')+'</details>'+(list.join('')||'<p class="empty">🗒️<br>Tap + to start</p>')},
 Reports(){const t=totals(),inM=x=>x.date.startsWith(month),pm=prevM(month);
  const seg='<div class="seg three">'+['Overview','Bets','Savings'].map(k=>`<button class="${k==rtab?'on':''}" data-a="rtab" data-k="${k}">${k}</button>`).join('')+'</div>';
  if(rtab=='Overview'){const cmp=(n,f)=>{const a=f(inM),b=f(x=>x.date.startsWith(pm));return `<div class="tile"><small>${n}</small><strong class="${a<0?'bad':''}">${money(a)}</strong><small>${a==b?'Same as':a>b?'▲ Up from':'▼ Down from'} ${money(b)}</small></div>`};
@@ -86,14 +88,14 @@ Reports(){const t=totals(),inM=x=>x.date.startsWith(month),pm=prevM(month);
 Settings(){const s=db.set;
  const f=(k,l,type='number',o)=>field(k,l,type,s[k],o);
  const box=(id,title,body)=>`<details class="box" data-box="${id}"${opened.has(id)?' open':''}><summary>${title}</summary>${body}</details>`;
- return '<h2>Settings</h2>'+box('goal','Savings goal',f('cur','Currency','text')+f('target','Savings target')+f('date','Target date','date')+f('count','Count income towards target?','text',['No','Yes']))
- +box('lim','Limits and savings rule',f('budget','Monthly deposit budget')+f('mloss','Monthly loss limit')+f('wloss','Weekly loss limit')+f('stake','Maximum stake')+f('pct','Savings rule (% of withdrawals)'))
- +box('open','Opening balances',f('openBP','Betpawa')+f('open22','22bet')+f('openW','Absa winnings')+f('openI','Absa income savings'))
- +box('look','Appearance',f('theme','Theme','text',['Auto','Light','Dark','Navy gold'])+'<label for="bg">Lock screen photo</label><input id="bg" type="file" accept="image/*"><button data-a="nobg">Use the default background</button>')
+ return '<h2>Settings</h2>'+box('goal','🎯 Goal',f('cur','Currency','text')+f('target','Savings target')+f('date','Target date','date')+f('count','Count income towards target?','text',['No','Yes']))
+ +box('lim','🛡️ Limits',f('budget','Monthly deposit budget')+f('mloss','Monthly loss limit')+f('wloss','Weekly loss limit')+f('stake','Maximum stake')+f('pct','Savings rule (% of withdrawals)'))
+ +box('open','💼 Balances',f('openBP','Betpawa')+f('open22','22bet')+f('openW','Absa winnings')+f('openI','Absa income savings'))
+ +box('look','🎨 Look',f('theme','Theme','text',['Auto','Light','Dark','Navy gold'])+'<label for="bg">Lock screen photo</label><input id="bg" type="file" accept="image/*"><button data-a="nobg">Use the default background</button>')
  +'<button data-a="set">Save settings</button>'
- +box('stages','Savings stages',db.stages.map((g,i)=>row(money(g.amt),esc(g.date||'No date'),`<button class="s" data-a="unstage" data-k="${i}">Remove</button>`)).join('')+field('samt','Stage amount','number')+field('sdate','Reach it by','date')+'<button data-a="stage">Add stage</button>')
- +box('pin','PIN lock','<p><small>Stops casual snooping but does not encrypt your data. If you forget it, clear the site data and restore a backup.</small></p>'+field('newpin','New PIN (4 to 8 digits)','password')+'<button data-a="pin">Set PIN</button>'+(getPin()?'<button data-a="nopin">Remove PIN</button>':''))
- +box('back','Backup','<p><small>Your records live only on this phone. Export every week.</small></p><button data-a="share">Share backup</button><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json,.txt,application/json,text/plain">')+'<p><small>Version 14</small></p>'}};
+ +box('stages','🏁 Stages',db.stages.map((g,i)=>row(money(g.amt),esc(g.date||'No date'),`<button class="s" data-a="unstage" data-k="${i}">Remove</button>`)).join('')+field('samt','Stage amount','number')+field('sdate','Reach it by','date')+'<button data-a="stage">Add stage</button>')
+ +box('pin','🔒 PIN','<p><small>Does not encrypt data.</small></p>'+field('newpin','New PIN (4 to 8 digits)','password')+'<button data-a="pin">Set PIN</button>'+(getPin()?'<button data-a="nopin">Remove PIN</button>':''))
+ +box('back','☁️ Backup','<p><small>Back up weekly.</small></p><button data-a="share">Share backup</button><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json,.txt,application/json,text/plain">')+'<p><small>Version 15</small></p>'}};
 function clean(d){const o=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x=='object');
  d.bets=o(d.bets).map(x=>({...x,id:N(x.id),date:String(x.date||''),paid:x.paid??''}));d.tx=o(d.tx).map(x=>({...x,id:N(x.id),date:String(x.date||''),ref:String(x.ref??'')}));
  d.stages=o(d.stages).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.rec=Object.fromEntries(Object.entries(d.rec||{}).filter(([k])=>/^\d{4}-\d{2}$/.test(k)).map(([k,v])=>[k,N(v)]));d.last=d.last||{};return d}
