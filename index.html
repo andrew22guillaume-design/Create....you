@@ -80,6 +80,10 @@ button{background:#1B4570}#plus{background:#C9A227;box-shadow:0 4px 12px #0004}
 nav{left:0;right:0;bottom:0;border-radius:0;box-shadow:none;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}nav button{border-radius:12px}nav .on{background:none;color:#E5C158}
 #plus{bottom:96px}
 .two{display:grid;grid-template:auto auto/1fr 1fr;grid-auto-flow:column;column-gap:10px}.two input{min-width:0}#q{margin-top:12px}
+.seg.three button{padding:11px 4px}.gap{margin-top:14px}.card{background:var(--c);border-radius:20px;padding:16px;margin-top:14px}h2+.card{margin-top:0}
+.pie{display:flex;gap:22px;align-items:center}.pie .ring{width:130px;height:130px}.pie .ring span{width:96px;height:96px;background:var(--c);color:var(--t);font-size:24px;text-align:center;align-content:center}.pie small{display:block;font-size:12px;color:var(--m)}.pie p{display:flex;gap:8px;align-items:center;margin:6px 0}.pie p i{width:12px;height:12px;border-radius:4px}
+.hbar{padding:8px 0}.hbar>div{display:flex;justify-content:space-between;gap:8px}.hbar small{color:var(--m)}.hbar>i{display:block;height:10px;border-radius:6px;margin-top:6px}
+.in .hbar>i{transform-origin:left;animation:grow .6s ease-out backwards}@keyframes grow{from{transform:scaleX(0)}}
 </style>
 <body class="splashing"><div id="splash" aria-hidden="true"><svg width="110" height="100" viewBox="0 0 110 100"><rect x="4" y="60" width="26" height="40" rx="6"/><rect x="42" y="34" width="26" height="66" rx="6"/><rect x="80" y="4" width="26" height="96" rx="6"/></svg><span>Savings Ledger</span></div><header id="h"></header><main id="m"></main><div id="u" hidden style="position:fixed;bottom:84px;left:12px;right:12px"><button data-a="undo">Entry deleted. Tap to undo</button></div><div id="ok" role="status" hidden style="position:fixed;top:12px;left:24px;right:24px;background:#0F7B5F;color:#fff;padding:12px;border-radius:12px;text-align:center"></div><button id="plus" data-a="plus" aria-label="Quick add" hidden>+</button><nav id="n"></nav>
 <script src="app.js"></script></html>
