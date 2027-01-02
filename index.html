@@ -128,6 +128,15 @@ nav{background:#08130F;border-top:1px solid #D4B26A44}nav button{color:#CFD8D1}n
 .lock .pad{background:none;border:0;padding:0;margin:0;gap:12px 28px;grid-template-columns:repeat(3,70px)}
 .lock .pad button{height:70px;background:#ffffff12;border:1px solid #ffffff2e;color:#fff;font:300 28px system-ui,sans-serif;text-shadow:none}
 .lock .pad button[data-k=OK],.lock .pad button[data-k="⌫"]{background:none;border:0;font-size:20px;color:#fff!important}.lock .pad button:active,.lock .pad button[data-k=OK]:active{background:#fff;color:#14162B}
+header.mini{padding:14px 18px;gap:14px;border-radius:0 0 22px 22px;flex-wrap:nowrap}header.mini .ring{width:52px;height:52px}header.mini .ring span{width:42px;height:42px;font-size:11px}header.mini b{font-size:22px}header.mini small:last-child{display:none}
+.sr{position:absolute;opacity:0;width:1px!important;height:1px;min-height:0!important;padding:0;border:0;pointer-events:none}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.picks button{flex:1 1 30%;width:auto;margin:0;padding:13px 8px;background:var(--c);color:var(--t);border:1px solid var(--l)}.picks .on{background:linear-gradient(135deg,#F0DCA8,#C9A457);color:#1B1606;border-color:transparent}
+#odds,#stake,#amt{font-size:30px;font-weight:700;text-align:center;min-height:68px;font-family:Georgia,"Noto Serif",serif}
+.sheet{background:var(--c);border:1px solid var(--l);border-radius:24px;padding:4px 16px 20px!important;margin-top:14px}.sheet input,.sheet .picks button{background:var(--bg)}.sheet .picks .on{background:linear-gradient(135deg,#F0DCA8,#C9A457)}
+summary .ic{color:var(--g);margin-right:10px}.note .ic{width:18px;height:18px;margin-right:8px;color:var(--g)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--ok)}.dot.bad{background:var(--bad)}.dot.g{background:var(--g)}
+.flow{align-items:stretch}.flow em{align-self:center}.flow u{display:block;text-decoration:none;font-size:11px;color:var(--m);overflow-wrap:anywhere}
+.seg{background:var(--c);border:1px solid var(--l);border-radius:18px;padding:5px;margin-top:10px}.seg button{margin:0;background:none;border:0}#m>.box{margin-top:12px}
 </style>
 <body class="splashing"><div id="splash" aria-hidden="true"><svg width="110" height="100" viewBox="0 0 110 100"><rect x="4" y="60" width="26" height="40" rx="6"/><rect x="42" y="34" width="26" height="66" rx="6"/><rect x="80" y="4" width="26" height="96" rx="6"/></svg><span>Savings Ledger</span></div><header id="h"></header><main id="m"></main><div id="u" hidden style="position:fixed;bottom:84px;left:12px;right:12px"><button data-a="undo">Entry deleted. Tap to undo</button></div><div id="ok" role="status" hidden style="position:fixed;top:12px;left:24px;right:24px;background:#0F7B5F;color:#fff;padding:12px;border-radius:12px;text-align:center"></div><button id="plus" data-a="plus" aria-label="Quick add" hidden>+</button><nav id="n"></nav>
 <script src="app.js"></script></html>
