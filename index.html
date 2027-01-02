@@ -150,6 +150,13 @@ nav{background:#17181C;border-top:1px solid #30333A}nav button{background:none;b
 .chart .bar,.seg button:not(.on){background:none;border:0}
 #splash{background:radial-gradient(circle at 50% 45%,#2A2C33,#121316 70%)}
 #ok{background:#2A2C33!important;color:#F4F1EA!important;border:1px solid #D8B872}
+.lock:before{content:"";position:absolute;left:0;right:0;bottom:0;height:56%;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#12152699 40%,#121526)}
+.lock #dots i{width:13px;height:13px;border:1.5px solid #F5F7FF;background:transparent;animation:none}.lock #dots i.on{background:#F2A679;border-color:#F2A679;animation:pop .18s ease-out}.lock.ok #dots i.on,.lock.leaving i.on{background:#4CC38A;border-color:#4CC38A}
+.lock .pad{gap:12px 24px;grid-template-columns:repeat(3,74px)}.lock .pad button{height:74px;background:#1E243BCC;border:1px solid #F5F7FF1f;color:#F5F7FF;font:400 28px/1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.lock .pad small{font-size:10px;letter-spacing:1.6px;color:#B9BED6;min-height:12px;margin-top:3px}.lock .pad button[data-k="1"] small,.lock .pad button[data-k="0"] small{display:block}
+.lock .pad button[data-k="5"]{border-color:#F2A679aa;box-shadow:0 0 22px #F2A67966}.lock .pad button[data-k=OK],.lock .pad button[data-k="⌫"]{background:none;border:0;font-size:20px}
+.lock .pad button:active{background:#F2A679;color:#121526}.lock .pad button:active small{color:#121526}
+.lock .forgot{width:auto;margin:6px 0 0;padding:10px 18px;background:none;border:0;color:#F5F7FF;font-size:14px}
 </style>
 <body class="splashing"><div id="splash" aria-hidden="true"><svg width="110" height="100" viewBox="0 0 110 100"><rect x="4" y="60" width="26" height="40" rx="6"/><rect x="42" y="34" width="26" height="66" rx="6"/><rect x="80" y="4" width="26" height="96" rx="6"/></svg><span>Savings Ledger</span></div><header id="h"></header><main id="m"></main><div id="u" hidden style="position:fixed;bottom:84px;left:12px;right:12px"><button data-a="undo">Entry deleted. Tap to undo</button></div><div id="ok" role="status" hidden style="position:fixed;top:12px;left:24px;right:24px;background:#0F7B5F;color:#fff;padding:12px;border-radius:12px;text-align:center"></div><button id="plus" data-a="plus" aria-label="Quick add" hidden>+</button><nav id="n"></nav>
 <script src="app.js"></script></html>

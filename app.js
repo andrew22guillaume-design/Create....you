@@ -98,15 +98,15 @@ Settings(){const s=db.set;
  +'<button data-a="set">Save settings</button>'
  +box('pause',ic('pause')+'Pause betting','<div class="quick"><button data-a="b1">24 hours</button><button data-a="b7">7 days</button></div>')+box('stages',ic('flag')+'Stages',db.stages.map((g,i)=>row(money(g.amt),esc(g.date||'No date'),`<button class="s" data-a="unstage" data-k="${i}">Remove</button>`)).join('')+field('samt','Stage amount','number')+field('sdate','Reach it by','date')+'<button data-a="stage">Add stage</button>')
  +box('pin',ic('lock')+'PIN','<p><small>Does not encrypt data.</small></p>'+field('newpin','New PIN (4 to 8 digits)','password')+'<button data-a="pin">Set PIN</button>'+(getPin()?'<button data-a="nopin">Remove PIN</button>':''))
- +box('back',ic('cloud')+'Backup','<p><small>Back up weekly.</small></p><button data-a="share">Share backup</button><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json,.txt,application/json,text/plain">')+'<p><small>Version 23</small></p>'}};
+ +box('back',ic('cloud')+'Backup','<p><small>Back up weekly.</small></p><button data-a="share">Share backup</button><button data-a="export">Export backup</button><button data-a="csv">Export for Excel (CSV)</button><label for="file">Restore from a backup</label><input id="file" type="file" accept=".json,.txt,application/json,text/plain">')+'<p><small>Version 24</small></p>'}};
 function clean(d){const o=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x=='object');
  d.bets=o(d.bets).map(x=>({...x,id:N(x.id),date:String(x.date||''),paid:x.paid??''}));d.tx=o(d.tx).map(x=>({...x,id:N(x.id),date:String(x.date||''),ref:String(x.ref??'')}));
  d.stages=o(d.stages).map(g=>({amt:N(g.amt),date:String(g.date||'')}));d.rec=Object.fromEntries(Object.entries(d.rec||{}).filter(([k])=>/^\d{4}-\d{2}$/.test(k)).map(([k,v])=>[k,N(v)]));d.last=d.last||{};return d}
-let rtab='Overview',today='',picking=0,entry='',fails=0,until=Number((()=>{try{return localStorage.getItem('ledgerWait')}catch(e){return 0}})())||0,checking=false;
+let rtab='Overview',today='',picking=0,dotsFor=n=>Array.from({length:Math.max(4,n)},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join(''),entry='',fails=0,until=Number((()=>{try{return localStorage.getItem('ledgerWait')}catch(e){return 0}})())||0,checking=false;
 async function key(k){if(!locked||checking)return;const msg=t=>$('msg').textContent=t;
  if(Date.now()<until)return msg(`Too many tries. Wait ${Math.ceil((until-Date.now())/1000)} seconds.`);
  if(k=='⌫')entry=entry.slice(0,-1);else if(k!='OK'&&entry.length<8)entry+=k;
- $('dots').innerHTML='<i></i>'.repeat(entry.length);
+ $('dots').innerHTML=dotsFor(entry.length);
  if(entry.length<4){if(k=='OK')msg('Use at least 4 digits');return}
  checking=true;const good=await hash(entry)==getPin();checking=false;
  if(good){fails=0;entry='';const L=document.querySelector('.lock');
@@ -114,7 +114,7 @@ async function key(k){if(!locked||checking)return;const msg=t=>$('msg').textCont
    const c=L.cloneNode(true);c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c.querySelectorAll('button').forEach(e=>e.removeAttribute('data-a'));c.className='lock leaving';document.body.appendChild(c);document.body.classList.add('unlocking');
    setTimeout(()=>{c.remove();document.body.classList.remove('unlocking')},1000)}
   locked=false;shown='';render();return}
- if(k=='OK'||entry.length==8){entry='';$('dots').innerHTML='';msg('Wrong PIN. Try again.');$('dots').classList.remove('shake');void $('dots').offsetWidth;$('dots').classList.add('shake');if(++fails>=5){fails=0;until=Date.now()+3e4;try{localStorage.setItem('ledgerWait',until)}catch(e){}msg('Too many tries. Wait 30 seconds.')}}}
+ if(k=='OK'||entry.length==8){entry='';$('dots').innerHTML=dotsFor(0);msg('Wrong PIN. Try again.');$('dots').classList.remove('shake');void $('dots').offsetWidth;$('dots').classList.add('shake');if(++fails>=5){fails=0;until=Date.now()+3e4;try{localStorage.setItem('ledgerWait',until)}catch(e){}msg('Too many tries. Wait 30 seconds.')}}}
 let shown='',nt,draft=[],back=null,busy=false,raf=0,wait=null;
 const still=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function countUp(t){cancelAnimationFrame(raf);if(still())return;const h=$('h'),b=h.querySelector('b'),ring=h.querySelector('.ring'),tg=Number(db.set.target)||0,t0=performance.now()+($('splash')&&document.body.classList.contains('splashing')?1100:document.body.classList.contains('unlocking')?350:0);
@@ -130,7 +130,7 @@ function render(){
  const keep=!locked&&draft.length?draft.splice(0):shown==(form||tab)?[...document.querySelectorAll('#m input:not([type=file]):not([type=password]),#m select')].map(e=>[e.id,e.value]):[];const changed=shown!=(form||tab);$('m').className=changed?(form?'sheet':'in'):'';shown=locked?'':form||tab;
  document.body.classList.toggle('locked',locked);
  if(locked){$('u').hidden=true;$('plus').hidden=true;$('h').innerHTML=$('n').innerHTML='';$('m').className='';let bg=null;try{bg=localStorage.getItem('ledgerBg')}catch(e){}
-  $('m').innerHTML=`<div class="lock"${bg?` style="background-image:linear-gradient(#0000001a,#00000000 35%,#060a14cc),url('${esc(bg)}')"`:''}><span class="orb a"></span><span class="orb b"></span><div class="logo"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.500-2-8-6-8-11V5z"/><path d="M8 14l3-3 2 2 3-4"/></svg></div><p class="date">${new Date().toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})}</p><h2>${hello().split(' ').slice(0,2).join(' ')}</h2><p id="msg">Enter your PIN</p><div id="dots"></div><div class="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k=>`<button data-a="key" data-k="${k}" aria-label="${k=='⌫'?'Delete':k}">${k}</button>`).join('')}</div></div>`;entry='';return}const t=totals(),p=db.set.target>0?Math.max(t.saved,0)/db.set.target*100:0;
+  $('m').innerHTML=`<div class="lock"${bg?` style="background-image:linear-gradient(#0000001a,#00000000 35%,#060a14cc),url('${esc(bg)}')"`:''}><span class="orb a"></span><span class="orb b"></span><div class="logo"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.500-2-8-6-8-11V5z"/><path d="M8 14l3-3 2 2 3-4"/></svg></div><p class="date">${new Date().toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})}</p><h2>${hello().split(' ').slice(0,2).join(' ')}</h2><p id="msg" role="status">Enter your PIN to unlock</p><div id="dots">${dotsFor(0)}</div><div class="pad">${[1,2,3,4,5,6,7,8,9,'OK',0,'⌫'].map(k=>`<button data-a="key" data-k="${k}" aria-label="${k=='⌫'?'Delete':k}">${k}<small>${['','','ABC','DEF','GHI','JKL','MNO','PQRS','TUV','WXYZ'][k]||''}</small></button>`).join('')}</div><button class="forgot" data-a="forgot">Forgot PIN?</button></div>`;entry='';return}const t=totals(),p=db.set.target>0?Math.max(t.saved,0)/db.set.target*100:0;
  const home=tab=='Home'&&!form;$('h').className=home?'home':'mini';
  $('h').innerHTML=(home?`<div class="greet">${hello().split(' ').slice(0,2).join(' ')}<small>Your savings journey</small></div>`:'')+`<div class="ring" style="background:conic-gradient(#EBD398 ${Math.min(p,100)}%,#ffffff1c 0)"><span>${p.toFixed(1)}%</span></div><div class="sum"><small>Saved towards your target</small><b>${money(t.saved)}</b><small>of ${money(db.set.target)}</small></div>`;
  $('m').innerHTML=(broken?'<p class="bad">Saved data could not be read. Nothing will be overwritten. Restore a backup in Settings.</p>':'')+(form?forms[form]():views[tab]());
@@ -145,6 +145,7 @@ function render(){
 const ICON={Home:'M3 11l9-8 9 8v10H3z',History:'M4 6h16M4 12h16M4 18h16',Reports:'M5 21V10M12 21V3M19 21v-7',Settings:'M4 7h10m4 0h2M4 17h4m4 0h8M16 4v6M10 14v6'};
 document.addEventListener('click',async e=>{const el=e.target.closest('button');if(e.target.type=='file')picking=Date.now();if(!el){e.target.closest('.r[data-id]')?.classList.toggle('open');return}const {tab:tb,a,id}=el.dataset,v=i=>$(i).value;
  if(a=='pickv'){const f=el.dataset.for;$(f).value=el.dataset.v;if(f=='type'&&form=='tx')route();picks();return}
+ if(a=='forgot'){alert('To reset the PIN, clear this site\'s data in Chrome, then restore your backup. Clearing erases everything on the app, so only do this if you have a backup.');return}
  if(a=='key'){await key(el.dataset.k);return}
  if(locked)return;
  if(a=='pin'){const p=v('newpin');if(!/^\d{4,8}$/.test(p))return alert('Use 4 to 8 digits.');if(prompt('Type the PIN again')!==p)return alert('The PINs do not match.');try{localStorage.setItem(PIN,await hash(p))}catch(e){return alert('Could not save the PIN.')}alert('PIN set.');render();return}
